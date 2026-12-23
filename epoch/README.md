@@ -2,6 +2,8 @@
 
 **Status:** Playable Stone Age foundation / pre-alpha.
 
+**Families and leadership** · Press Escape and open Family & lineage. Share three meals over time with an eligible adult, then marry with a Hut available. Choose when to start your family. NPC couples can have children autonomously. Keep one bed open and store four meals beyond the village population. A pregnancy takes nine months of active game time. Babies receive food at home. Parents caring for infants work 10 AM to 4 PM. Use a child’s profile to name them and designate a successor after age 18. Each resident’s traits and living conditions influence happiness and annual Culture. Working elders also teach the village.
+
 **Phase 7A.2C** adds [childhood and apprenticeships](./TRIBE_FAMILIES.md). Children play, teens practice with nearby adults, and trained villagers gather faster in their trade from age 18. Family camps age from discovery.
 
 **Phase 7A.1:** [Friendships and partnerships](./RELATIONSHIPS.md) now grow through real nearby conversations and shared Hut years. View reciprocal bonds in the Council Lodge and resident profiles. Family formation and births are future work.
@@ -244,7 +246,7 @@ Progress autosaves after state changes. The game menu also offers **Save game** 
 
 ## Current limits and assets
 
-Housing capacity increases immediately; peaceful recruitment, individual villager profiles, personal survival, food consumption and death/survivor succession are implemented. Villager jobs, real transport, daily schedules, hunger, resting, hunting, cooking, fishing, building upgrades, and persistent social bonds are implemented. Births, expanded family trees, happiness, personality traits, hostile tribe combat, complex diplomacy, rival civilization AI, additional ages, multiplayer, accounts and synced saves remain future work. Research and Culture are functional building activities; level-two structures provide working storage, production, housing and civic benefits. Desktop play is the main target, with responsive panels and on-screen placement controls; complete touch movement still needs work.
+Housing capacity increases immediately; peaceful recruitment, individual villager profiles, personal survival, food consumption and death/survivor succession are implemented. Villager jobs, real transport, daily schedules, hunger, resting, hunting, cooking, fishing, building upgrades, and persistent social bonds are implemented. hostile tribe combat, complex diplomacy, rival civilization AI, additional ages, multiplayer, accounts and synced saves remain future work. Research and Culture are functional building activities; level-two structures provide working storage, production, housing and civic benefits. Desktop play is the main target, with responsive panels and on-screen placement controls; complete touch movement still needs work.
 
 Characters use Quaternius Universal Base Characters Standard **CC0** assets with real skinned rigs, separate hairstyles, and authored idle/walk/run clips. Source credit, license, pinned import revision, and rebuild instructions are in [assets/characters/QUATERNIUS.md](./assets/characters/QUATERNIUS.md). Previous original GLBs remain as fallback art. Stone Age clothing and animation polish are future visual work; the founder creator currently uses a stylized reference portrait.
 

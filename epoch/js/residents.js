@@ -1,4 +1,5 @@
-import {normalizePractice} from "./childhood.js?v=20261222youth";
+import {normalizeAppearance} from "./characters.js?v=life1";
+import {normalizePractice} from "./childhood.js?v=life1";
 /**
  * Persisted village resident identities, home assignments and life events.
  * Relationships in Phase 3 are factual shared histories, not invented kinship.
@@ -15,7 +16,7 @@ export const DECEASED_HISTORY_LIMIT=100;
 export const CAMP_HOME="camp";
 export const CAMP_RESIDENT_BEDS=VILLAGE_START_CAPACITY-1; // Founder uses one of five camp places.
 const LEGACY=[["Tala","female"],["Bren","male"],["Kira","female"],["Oren","male"]];
-const VALID_ID=/^(legacy:resident:\d+|tribe:-?\d+,-?\d+:member:\d+)$/;
+const VALID_ID=/^(born:\d+|legacy:resident:\d+|tribe:-?\d+,-?\d+:member:\d+)$/;
 const text=(value,max)=>String(value??"").trim().slice(0,max);
 const safeYear=(value,fallback=-12000)=>{
  const n=Number(value);
@@ -44,21 +45,24 @@ export function normalizeResidents(raw,max=100){
   const age=Number(resident.age),year=safeYear(resident.joinedYear);
   const practice=normalizePractice(resident.practice);
   const fromTribe=id.startsWith("tribe:");
-  const recruitment=fromTribe?"peaceful":"legacy";
+  const born=id.startsWith("born:");
+  const recruitment=born?"born":fromTribe?"peaceful":"legacy";
   const memories=Array.isArray(resident.memories)?resident.memories.filter(m=>m&&typeof m==="object"&&!Array.isArray(m)).slice(-16)
     .map(m=>({year:safeYear(m.year,year),text:text(m.text,180)})).filter(m=>m.text):[];
   const parentIds=[...new Set((Array.isArray(resident.parentIds)?resident.parentIds:[])
-   .filter(id=>typeof id==="string"&&VALID_ID.test(id)&&id!==resident.id))];
+   .filter(id=>typeof id==="string"&&(VALID_ID.test(id)||/^founder:\d+$/.test(id))&&id!==resident.id))];
   const kinParents=parentIds.slice(0,2);
-  const partnerId=typeof resident.partnerId==="string"&&VALID_ID.test(resident.partnerId)&&
+  const partnerId=typeof resident.partnerId==="string"&&(VALID_ID.test(resident.partnerId)||/^founder:\d+$/.test(resident.partnerId))&&
    resident.partnerId!==id?resident.partnerId:null;
   const householdId=typeof resident.householdId==="string"&&
-   /^tribe:-?\d+,-?\d+:family:\d+$/.test(resident.householdId)?resident.householdId:null;
+   /^(?:house:\d+|tribe:-?\d+,-?\d+:family:\d+)$/.test(resident.householdId)?resident.householdId:null;
   const rememberedHome=resident.homeId===CAMP_HOME?CAMP_HOME:
    typeof resident.homeId==="string"&&resident.homeId.length<=70?resident.homeId:null;
   result.push({
    id,name,sex:resident.sex==="female"?"female":"male",
-   age:Number.isFinite(age)?Math.max(1,Math.min(120,Math.floor(age))):25,
+   ...(born?{appearance:normalizeAppearance(resident.appearance||{}),bornAt:Number(resident.bornAt)||year,
+    ...(resident.named?{named:true}:{})}:{}),
+   age:Number.isFinite(age)?Math.max(born?0:1,Math.min(120,Math.floor(age))):25,
    originTribeId:fromTribe?id.slice(0,id.indexOf(":member:")):null,
    originTribeName:fromTribe?text(resident.originTribeName,80):"",
    recruitment,role:fromTribe&&(resident.role==="leader"||id.endsWith(":member:0"))?"formerLeader":"resident",
@@ -118,7 +122,8 @@ function household(village,person){
 export function canMoveHome(village,person,unit){
  const group=household(village,person);
  const moving=group.filter(p=>p.homeId!==unit.id).length;
- if(!moving||unit.occupied+moving>unit.capacity)return false;
+ const beds=(village.expecting||[]).filter(e=>e.householdId===person.householdId).length;
+ if(!moving||unit.occupied+moving+beds>unit.capacity||beds&&unit.id===CAMP_HOME)return false;
  if(unit.id===CAMP_HOME)return true;
  if(!person.householdId)return unit.free>0;
  return !village.residents.some(p=>p.homeId===unit.id&&p.householdId!==person.householdId);
@@ -228,7 +233,7 @@ export function residentFamily(village,id,hero=null){
  const people=new Map((village?.residents||[]).map(person=>[person.id,person]));
  if(hero?.sourceResidentId)people.set(hero.sourceResidentId,{
   id:hero.sourceResidentId,name:hero.name,age:hero.age,
-  sex:hero.appearance?.sex||"male",parentIds:[],partnerId:null,isLeader:true
+  sex:hero.appearance?.sex||"male",parentIds:hero.parentIds||[],partnerId:null,isLeader:true
  });
  const person=people.get(id);
  if(!person)return {parents:[],children:[],partner:null,headOfHousehold:false};
@@ -257,12 +262,13 @@ export function normalizeDeceasedResidents(raw){
  return result;
 }
 /** Advance everyone on the same calendar, vacating beds at their 100th year. */
-export function ageVillageResidents(village,years,year){
+export function ageVillageResidents(village,years,year,progress=0){
  if(!village||!Array.isArray(village.residents)||!Number.isSafeInteger(years)||years<0)return [];
  const deceased=[],living=[];
  for(const person of village.residents){
   const before=person.age;
-  person.age=Math.max(1,Math.floor(person.age)+years);
+  person.age=Number.isFinite(person.bornAt)?Math.max(before,Math.floor(year+progress-person.bornAt+1e-8)):
+   Math.max(1,Math.floor(person.age)+years);
   for(const [age,note] of [[13,"Became a teen and can practice with adult workers."],
     [18,"Reached adulthood and can take a village job."]]){
    if(before<age&&person.age>=age){

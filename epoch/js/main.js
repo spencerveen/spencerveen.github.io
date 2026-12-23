@@ -1,10 +1,10 @@
-import {GameState} from "./state.js?v=20261222youth";
+import {GameState} from "./state.js?v=life1";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
-import {World} from "./world.js?v=20261222youth";
-import {UI} from "./ui.js?v=20261222youth";
+import {World} from "./world.js?v=life1";
+import {UI} from "./ui.js?v=life1";
 
 import {readSlot} from "./save-slots.js?v=20261113m";
-import {nearbySocialPairs} from "./relationships.js?v=20261115relations1";
+import {nearbySocialPairs} from "./relationships.js?v=life1";
 const loading=document.getElementById("loading");
 // Load the 3D game ONLY when a save is selected or a new founder is created.
 // The title screen and character creator therefore appear before gameplay.

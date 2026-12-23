@@ -2,7 +2,7 @@ import {VILLAGER_JOBS} from "./villager-jobs.js?v=20261114jobs2";
 
 export const LESSON_SECONDS=30;
 export const isTeen=p=>p.age>=13&&p.age<18;
-export const ageStage=age=>age<13?"Child":age<18?"Teen":"Adult";
+export const ageStage=age=>age<3?"Infant":age<6?"Toddler":age<13?"Child":age<18?"Teen":age>=60?"Elder":"Adult";
 const trade=id=>id!=="idle"&&Object.hasOwn(VILLAGER_JOBS,id);
 
 // Always project from the original seed, never from a previously aged copy.

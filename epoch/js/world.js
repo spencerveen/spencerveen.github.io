@@ -1,4 +1,4 @@
-import {chooseMentor,learnedBonus} from "./childhood.js?v=20261222youth";
+import {chooseMentor,learnedBonus} from "./childhood.js?v=life1";
 import {founderAppearance,randomAppearance,normalizeAppearance} from "./characters.js?v=20261113k";
 import {createQuaterniusHuman} from "./quaternius-models.js?v=20261222youth";
 import {BUILDINGS} from "./settlement.js?v=20261115council1";
@@ -337,7 +337,7 @@ export class World {
    let person=previous.get(resident.id);
    const oldHome=person?.homeId,oldJob=person?.job;
    if(!person){
-    const profile=randomAppearance("epoch:villager:"+resident.id,resident.sex);
+    const profile=resident.appearance||randomAppearance("epoch:villager:"+resident.id,resident.sex);
     const human=createQuaterniusHuman(this.scene,profile,null,resident.name);
     human.root.rotation.y=i*1.55;
     person={...resident,profile,human,phase:i*2.6};
@@ -475,10 +475,10 @@ export class World {
   * the communal stockpile. The same paths/collisions protect work hauling.
   */
  findVillagerLeisureSpot(person,choice,offset=0){
-  const center=villageGatherCenter(this.currentVillage);
+  const center=person.age<6?{x:person.homeX,z:person.homeZ}:villageGatherCenter(this.currentVillage);
   if(!center)return null;
   const wander=choice.kind==="wander";
-  const radius=wander?6.6+choice.ring*1.5:
+  const radius=person.age<6?1.8:wander?6.6+choice.ring*1.5:
    VILLAGE_GATHER_RADIUS+(choice.ring%2)*.48;
   const angle=choice.angle+offset;
   const pile=this.currentVillage.stockpile;
@@ -596,7 +596,11 @@ export class World {
    const carrying=cargoCount(person.cargo)>0;
    const needs=this.getVillagerEnergy(person.id)||{energy:100,resting:false,hunger:100};
    const tired=needs.resting===true||needs.energy<=VILLAGER_EXHAUSTED_AT;
-   const canStart=villagerCanBeginWork(hour,needs.energy,needs.resting,person.job,needs.hunger??100);
+   if(person.age<3){
+    work.mode=sleeping?"sleeping":"offDuty";work.leisure=null;continue;
+   }
+   const caring=person.age>=18&&this.currentVillage.residents.some(child=>child.age<3&&child.parentIds?.includes(person.id));
+   const canStart=(!caring||hour>=10&&hour<16)&&villagerCanBeginWork(hour,needs.energy,needs.resting,person.job,needs.hunger??100);
    const atHome=()=>{const home=sleeping?villagerBedtimeTarget(person):
      {x:person.homeX,z:person.homeZ};
     return Math.hypot(home.x-person.x,home.z-person.z)<=(sleeping ? .85 : 1.1);

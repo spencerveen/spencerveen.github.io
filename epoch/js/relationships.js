@@ -42,9 +42,21 @@ const memory=(person,year,text)=>{
 const partnerOccupied=(village,id)=>Object.values(village.relationships||{}).some(
  r=>r.partnerYear!==null&&(r.a===id||r.b===id));
 /** Biological or recorded family ties never become romantic partnerships. */
-export function areCloseKin(a,b){
+export function areCloseKin(a,b,village){
  if(!a||!b)return false;
  const pa=a.parentIds||[],pb=b.parentIds||[];
+ if(village?.ancestors){
+  const ancestors=p=>{
+   const ids=new Set([p.id]);let next=p.parentIds||[];
+   for(let depth=0;depth<4&&next.length;depth++){
+    next.forEach(id=>ids.add(id));
+    next=next.flatMap(id=>village.ancestors[id]?.parentIds||[]);
+   }
+   return ids;
+  };
+  const left=ancestors(a);
+  if([...ancestors(b)].some(id=>left.has(id)))return true;
+ }
  return pa.includes(b.id)||pb.includes(a.id)||
   pa.some(id=>pb.includes(id));
 }
@@ -78,7 +90,7 @@ function milestones(village,record,year,events){
  }
  if(record.partnerYear===null&&record.affinity>=PARTNERSHIP_AT&&
     record.socialPoints>=PARTNERSHIP_SOCIAL_POINTS&&a.age>=18&&b.age>=18&&
-    !areCloseKin(a,b)&&!partnerOccupied(village,a.id)&&!partnerOccupied(village,b.id)){
+    !areCloseKin(a,b,village)&&!partnerOccupied(village,a.id)&&!partnerOccupied(village,b.id)){
   record.partnerYear=safeYear(year);
   memory(a,year,"Began a partnership with "+b.name+".");
   memory(b,year,"Began a partnership with "+a.name+".");

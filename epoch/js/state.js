@@ -1,4 +1,5 @@
-import {ageCamp,practiceTrade} from "./childhood.js?v=20261222youth";
+import {leaderId,recordKin,yearlyFamilies,deliver} from "./families.js?v=life1";
+import {ageCamp,practiceTrade} from "./childhood.js?v=life1";
 import {founderAppearance,descendantAppearance,normalizeAppearance,randomAppearance} from "./characters.js?v=20261113m";
 import {SURVIVAL,freshSurvival,normalizeSurvival,maxStamina,spendStamina,effectiveStaminaCost,advanceVitals,consumeFood,FOOD_EFFECTS} from "./survival.js?v=20261115staminaregen2";
 import {COOKING_RECIPES,COOKING_REACH,prepareCooking} from "./cooking.js?v=20261114development1";
@@ -15,10 +16,10 @@ import {harvestAtNode} from "./harvest.js?v=20261115staminabalance1";
 import {tribeAtChunk,normalizeTribeRecords,tribeTrust,tribeAidRequest,
  TRIBE_TRUST_GOAL,TRIBE_AID_TRUST} from "./tribes.js?v=20261115tribefamily1";
 import {normalizeRelationships,advanceSocialRelationships,advanceHouseholdRelationships,pruneRelationships,
- residentRelationships,relationshipSummary,seedTribePartnerships} from "./relationships.js?v=20261115tribefamily1";
+ residentRelationships,relationshipSummary,seedTribePartnerships} from "./relationships.js?v=life1";
 import {arrivalPlan,refreshHeads,canMoveHome,legacyResidents,normalizeResidents,normalizeHomes,housingUnits,
  moveResidentHome,houseCampResidents,assignResidentJob,residentConnections,residentFamily,ageVillageResidents,normalizeDeceasedResidents,
- NATURAL_DEATH_AGE} from "./residents.js?v=20261222youth";
+ NATURAL_DEATH_AGE} from "./residents.js?v=life1";
 import {ITEMS,INVENTORY_SLOTS,canonicalItem,emptyInventory,emptyUnpacked,normalizeInventory,
  normalizeUnpacked,migrateResources,addItems,removeItems,countItem,
  resourceTotals,occupiedSlots,unpackedCount,retrieveUnpacked,toolCondition,toolMaxDurability} from "./inventory.js?v=20261114fish1";
@@ -134,7 +135,7 @@ export class GameState{
   }
   normalizeHomes(this.data.village);
   this.data.village.relationships=normalizeRelationships(
-   data?.village?.relationships,this.data.village,this.data.hero.sourceResidentId);
+   data?.village?.relationships,this.data.village,leaderId(this.data));
   // One-time migration: protect historical construction coordinates from
   // newly introduced water. New games retain fixed seed-only waterways.
   // Persist this snapshot so later building never reshapes nearby rivers.
@@ -451,14 +452,14 @@ export class GameState{
    home:homes.find(h=>h.id===resident.homeId)||null,
    homes,
    connections:residentConnections(this.data.village,id),
-   relationships:residentRelationships(this.data.village,id,this.data.hero),
-   family:residentFamily(this.data.village,id,this.data.hero)
+   relationships:residentRelationships(this.data.village,id,{...this.data.hero,sourceResidentId:leaderId(this.data)}),
+   family:residentFamily(this.data.village,id,{...this.data.hero,sourceResidentId:leaderId(this.data)})
   };
  }
  ageResidents(years=1){
-  const d=this.data,deaths=ageVillageResidents(d.village,years,d.year);
+  const d=this.data,deaths=ageVillageResidents(d.village,years,d.year,d.calendarProgress);
   if(deaths.length){
-   pruneRelationships(d.village,d.year,d.hero.sourceResidentId);
+   pruneRelationships(d.village,d.year,leaderId(d));
    d.village.population=d.village.residents.length+1;
    if(deaths.some(p=>p.id===d.successorId))d.successorId=null;
   }
@@ -648,7 +649,7 @@ export class GameState{
  chooseSuccessor(id){
   if(this.data.survival.gameOver)return false;
   const chosen=id===null?null:this.data.village.residents.find(r=>r.id===id);
-  if(id!==null&&!chosen)return false;
+  if(id!==null&&(!chosen||chosen.age<18))return false;
   if(this.data.successorId===id)return true;
   this.data.successorId=id;
   this.changed(id?chosen.name+" was named the next leader.":"The named successor was cleared.");
@@ -676,10 +677,13 @@ export class GameState{
   const agedOut=this.ageResidents(0);
   if(agedOut.length)this.data.history.unshift(
    agedOut.map(p=>p.name).join(", ")+" died of old age.");
-  const oldName=this.data.hero.name,oldHeroId=this.data.hero.sourceResidentId,
+  recordKin(this.data);
+  const oldName=this.data.hero.name,oldHeroId=leaderId(this.data),
    roster=this.data.village.residents;
-  const named=roster.find(r=>r.id===this.data.successorId);
-  const chosen=named||roster[Math.floor(Math.random()*roster.length)]||null;
+  const adults=roster.filter(r=>r.age>=18);
+  const pool=adults.length?adults:roster;
+  const named=adults.find(r=>r.id===this.data.successorId);
+  const chosen=named||pool[Math.floor(Math.random()*pool.length)]||null;
   const eventId=++v.deathCount;
   const previous=this.data.lineage.at(-1);
   if(previous){previous.deathYear=this.data.year;previous.deathReason=String(reason).slice(0,110)}
@@ -697,7 +701,7 @@ export class GameState{
   refreshHeads(this.data.village);
   this.data.village.population=this.data.village.residents.length+1;
   this.data.hero={name:chosen.name,age:chosen.age,
-   appearance:randomAppearance("epoch:villager:"+chosen.id,chosen.sex),sourceResidentId:chosen.id};
+   parentIds:chosen.parentIds||[],appearance:chosen.appearance||randomAppearance("epoch:villager:"+chosen.id,chosen.sex),sourceResidentId:chosen.id};
   pruneRelationships(this.data.village,this.data.year,chosen.id,
    oldHeroId?{[oldHeroId]:oldName}:{});
   const inherited=this.data.civics.includes("apprenticeship")?.25:
@@ -1070,6 +1074,12 @@ export class GameState{
   }
   d.calendarProgress+=seconds/REAL_SECONDS_PER_YEAR;
   this.advanceVillageEnergy(seconds);
+  if(d.calendarProgress<1&&d.village.residents.some(p=>Number.isFinite(p.bornAt)&&
+    d.year+d.calendarProgress-p.bornAt+1e-8>=p.age+1)){
+   this.ageResidents(0);this.changed();
+  }
+  const news=deliver(d);
+  if(news.length)this.changed(news.join(" "));
   // An operational shelter slowly generates Knowledge during active play.
   // Villager assignments and offline research are future mechanics.
   if(this.researchRate()){
@@ -1089,6 +1099,7 @@ export class GameState{
    const deceased=this.ageResidents(1);
    const householdEvents=advanceHouseholdRelationships(d.village,d.year);
    if(householdEvents.length)d.history.unshift(...householdEvents);
+   d.history.unshift(...yearlyFamilies(d));
    const memorial=deceased.length?
     " "+deceased.map(p=>p.name).join(", ")+" died of old age.":"";
    d.hero.age++;
@@ -1116,6 +1127,7 @@ export class GameState{
    if(shift!=="night"&&practiceTrade(villager,roster,activity,seconds,this.data.year))changed=true;
    // Hunger and energy move together on the single authoritative clock.
    // The player's own hunger and inventory are never modified here.
+   if(villager.age<3&&consumeVillagerMeal(villager,this.data.village.stockpile))changed=true;
    const before=normalizedHunger(villager.hunger);
    const after=advanceVillagerHunger(villager,activity,seconds,shift);
    if(!Number.isFinite(villager.hunger)||Math.abs(after-before)>1e-7){

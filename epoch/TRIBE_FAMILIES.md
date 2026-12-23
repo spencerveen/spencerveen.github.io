@@ -88,9 +88,9 @@ completed lessons and coming of age.
 
 Run `node tests/check-childhood.mjs` to check aging, practice, and saves.
 
-## Later milestones
+## Births and care
 
-**7A.2D** covers births, food requirements, expanded households and childcare.
+Phase 7A.2D saves pregnancies and newborns with stable family IDs and inherited appearance. Adults can leave for a vacant Hut when they have no partner or dependent children. An eligible mother is 18 to 44. Both parents must be fed and have two years to recover after birth. NPC couples have a seeded 45% annual chance when eligible. The player chooses when to start a family. At most 60 village residents are supported by the current 3D renderer. Run `node tests/check-births.mjs` to exercise the family lifecycle.
 
 ## Checks
 

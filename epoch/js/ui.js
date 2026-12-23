@@ -1,5 +1,6 @@
-import {ageStage,learningSummary,youthActivity} from "./childhood.js?v=20261222youth";
-import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=20261222youth";
+import {familyAction,familyBook,familyView} from "./families.js?v=life1";
+import {ageStage,learningSummary,youthActivity} from "./childhood.js?v=life1";
+import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=life1";
 import {COOKING_RECIPES} from "./cooking.js?v=20261114fish2";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {FOOD_EFFECTS} from "./survival.js?v=20261114fish1";
@@ -14,7 +15,7 @@ import {normalizedHunger,hungryStatus,VILLAGER_FOOD_PRIORITY} from "./villager-n
 import {inventoryPanel,handlePackAction} from "./inventory-ui.js?v=20261114fish1";
 import {DEV_CHEATS} from "./dev-cheats.js?v=20261114devpanel1";
 import {structureLevel,hearthExtraServing} from "./village-development.js?v=20261222homes";
-import {settlementManagementPage,MANAGEMENT_SECTIONS} from "./settlement-management.js?v=20261222youth";
+import {settlementManagementPage,MANAGEMENT_SECTIONS} from "./settlement-management.js?v=life1";
 import {councilLodge,councilStage} from "./council-evolution.js?v=20261115council1";
 const $=id=>document.getElementById(id);
 const esc=value=>String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -161,9 +162,9 @@ export class UI{
   const {resident,home,homes,connections,relationships=[],family={}}=profile;
   const year=y=>y<0?Math.abs(y).toLocaleString()+" BCE":(y+1)+" CE";
   const origin=resident.originTribeName||"the original settlement";
-  const arrival=resident.recruitment==="peaceful"?
+  const arrival=resident.recruitment==="born"?"Born in this village.":resident.recruitment==="peaceful"?
    "Joined peacefully from "+esc(origin):"Resident of the original settlement";
-  const role=resident.age<18?ageStage(resident.age):resident.role==="formerLeader"?"Former tribal leader":"Villager";
+  const role=resident.age<18?ageStage(resident.age):resident.role==="formerLeader"?"Former tribal leader":resident.age>=60?"Elder":"Villager";
   const selected=this.state.data.successorId===resident.id;
   const worker=this.world.people.find(p=>p.id===resident.id);
   const workStatus=youthActivity(worker)||villagerActivityText(worker?.work?.mode||"idle",
@@ -214,7 +215,7 @@ export class UI{
    '<p class="context-note">Villagers collect food from village storage when hungry. In free time they visit a constructed Cooking Hearth, gather near the communal clearing, or stroll around the settlement. Meals, work, fatigue, cargo deliveries and sleep always take priority.</p></div>'+  
    (resident.age<18||learningSummary(resident)?
     '<h3 class="section-heading">'+(resident.age<13?'Growing up':'Apprenticeship')+'</h3>'+
-    '<div class="entry">'+(resident.age<13?'<p>Plays near the village during free time. Training starts at 13.</p>':
+    '<div class="entry">'+(resident.age<3?'<p>Receives meals and care at home. Parents work 10 AM–4 PM.</p>':resident.age<13?'<p>Plays near the village during free time. Training starts at 13.</p>':
      resident.age<18?'<p>Teens practice near assigned workers, preferring a parent. Each trade takes 30 seconds of practice. At 18, training cuts gathering time by 15% in that job.</p>':'')+
     (learningSummary(resident)?'<p>'+esc(learningSummary(resident))+'</p>':'')+'</div>':'')+
    '<h3 class="section-heading">Work assignment</h3>'+
@@ -229,7 +230,7 @@ export class UI{
    '<div class="entry"><h3>Leadership</h3><p>'+
    (selected?esc(resident.name)+' is your designated successor.':
     'If your character dies, a named successor takes control. Without one, a surviving villager is chosen randomly.')+'</p>'+
-   '<button type="button" data-action="name-successor" data-id="'+esc(resident.id)+'">'+
+   '<button type="button" data-action="name-successor" '+(resident.age<18?"disabled":"")+' data-id="'+esc(resident.id)+'">'+
    (selected?'Clear successor':'Name as successor')+'</button></div>'+
    '<h3 class="section-heading">Housing assignment</h3>'+
    '<p class="context-note">'+(resident.householdId?"The entire household moves together. A Hut is reserved for this family.":"Choose an open bed. Family Huts are reserved.")+'</p>'+
@@ -243,6 +244,7 @@ export class UI{
      (bond.sharedYears?' · '+bond.sharedYears+' shared Hut year'+(bond.sharedYears===1?'':'s'):'')+
      '</span></div>').join(''):
     '<p class="context-note">No established personal bonds yet. Villagers need time together to become friends.</p>')+'</div>'+
+   familyView(this.state.data,resident,esc)+
    '<h3 class="section-heading">Family ties</h3>'+
    '<div class="entry"><p class="context-note">Family ties survive relocation. Choose a residence above to move the household together.</p>'+
    (family.headOfHousehold?'<p><strong>Household head</strong></p>':
@@ -589,6 +591,14 @@ export class UI{
    if(action==="gameover-title"){this.state.save();window.location.reload()}
    return;
   }
+  if(action==="family-book"){
+   this.showDialog("family","Family & lineage",familyBook(this.state.data,esc));return;
+  }
+  if(action.startsWith("family-")&&this.modal==="resident"&&this.activeResidentId===btn.dataset.id){
+   const news=familyAction(this.state.data,action.slice(7),btn.dataset.id,$("child-name")?.value);
+   if(news){this.state.changed(news);this.openResident(btn.dataset.id)}
+   this.toast(news||"Check available food, empty Huts and household responsibilities.");return;
+  }
   if(action==="dev-cheat"){
    if(this.modal!=="developer")return;
    const key=btn.dataset.cheat,enabled=!this.state.devCheats[key];
@@ -699,7 +709,7 @@ export class UI{
    '<button type="button" class="game-button" data-action="resume">Back to the world</button>');
   if(focusKey)$("guide").querySelector('[data-cheat="'+focusKey+'"]')?.focus({preventScroll:true});
  }
- menu(){this.showDialog("menu","A moment to pause",'<p class="context-note">Slot '+(this.state.slot||1)+' · '+esc(this.state.data.hero.name)+' · Browser-local world</p><div class="menu-grid"><button type="button" class="menu-button" data-action="resume">Return to the world <span>Esc</span></button><button type="button" class="menu-button" data-action="save">Save game <span>↓</span></button><button type="button" class="menu-button" data-action="help">Controls & field notes <span>?</span></button><button type="button" class="menu-button" data-action="title">Save & return to title <span>↗</span></button></div><p id="save-status" class="save-indicator">Progress is saved in this browser. Keep this device’s site data to retain your worlds.</p>')}
+ menu(){this.showDialog("menu","A moment to pause",'<p class="context-note">Slot '+(this.state.slot||1)+' · '+esc(this.state.data.hero.name)+' · Browser-local world</p><div class="menu-grid"><button type="button" class="menu-button" data-action="resume">Return to the world <span>Esc</span></button><button type="button" class="menu-button" data-action="save">Save game <span>↓</span></button><button type="button" class="menu-button" data-action="family-book">Family &amp; lineage <span>↗</span></button><button type="button" class="menu-button" data-action="help">Controls & field notes <span>?</span></button><button type="button" class="menu-button" data-action="title">Save & return to title <span>↗</span></button></div><p id="save-status" class="save-indicator">Progress is saved in this browser. Keep this device’s site data to retain your worlds.</p>')}
  help(){this.showDialog("help","Find your way",'<div class="entry"><h3>Move through the world</h3><p>WASD to walk, Shift to sprint. Swim through deep rivers, lakes and oceans with WASD; Shift swims faster at a greater stamina cost. Stop moving to float and recover when tired. Use WASD to move; clicking terrain does not move your character. Hold arrow keys to smoothly rotate or tilt the camera; right-drag also works. Scroll to zoom. I opens Inventory, K opens Skills. Click inventory items for actions and hover for a short description. Press E to eat one cooked meal or berry from your backpack (berry-roasted meat, roasted meat, roasted fish, then berries). Press F to gather or interact nearby, or collect a carcass; Shift+F clears berry bushes for vines. Press H beside wildlife to hunt or beside visible fish in shallow water to catch them with a Stone Spear. Deer and rabbits flee, and cornered boars can hurt you. Craft Wooden Clubs, Stone Axes, and Stone Spears under Village → Craft. Equipped axes lose durability when chopping wood.</p></div><div class="entry"><h3>Let your village guide you</h3><p><strong>Council Lodge → People & Traditions.</strong> Build a Council Lodge at your stockpile, then click it to open the tribe’s management hall. Assign jobs, allocate housing, name your successor and open the Culture tree. Time pauses while the council convenes. You can improve the Lodge into an Elders’ Council and later evolve it through new ages. <strong>Stockpile → Resources & Construction.</strong> Deposit or withdraw materials, plan buildings and craft your tools.</p><p><strong>Village residents.</strong> Click their 3D character or nameplate to inspect a profile, assign a Stone Age job, or move them between homes. Woodcutters, Stone Gatherers, Foragers, Hunters, and Fishers visit nearby work sites and return with supplies. Workers carry visible loads, return home at sunset and sleep overnight. Personal energy and hunger affect their ability to work. Villagers walk to stockpile for berries or cooked meals, gather near a built Cooking Hearth and stroll around the settlement during free time, then head home for sleep.</p><p><strong>Toolmaker’s Shelter → Technology.</strong> Research discoveries.</p><p><strong>Council Lodge → Culture.</strong> Open the Council Lodge and select Traditions to unlock your civic advancements.</p><p><strong>Cooking Hearth → Cooking.</strong> Roast hunted meat with Wood for fuel. Combine meat with berries for richer meals. Raw meat cannot be eaten.</p><p><strong>Hut → Housing.</strong> See occupants and available beds. Set village-wide jobs, housing assignments and succession from the Council Lodge.</p><p><strong>Wilderness tribes.</strong> Explore beyond your village to find independent camps. Walk up using WASD, then click a tribal leader, resident, hut or sign (or press F near the leader) to interact.</p></div><div class="entry"><h3>Gather and build</h3><p>Walk close to a tree, rock or berry bush, then click or press F to gather. Trees and stone are finite; berries regrow after two minutes. Shift-click a bush to clear it for vines.</p><p>Place a free stockpile using Establish camp. Deposit gathered supplies there. During construction, click to pin a location, use arrows to adjust, R to rotate, Enter to confirm or Escape to cancel.</p></div><button type="button" class="game-button" data-action="resume">Back to the world</button>')}
  close(){
   if(!this.modal||this.modal==="gameover")return;this.modal=null;this.activeTribeId=null;this.activeResidentId=null;this.settlementReturn=false;

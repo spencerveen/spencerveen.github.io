@@ -1,4 +1,4 @@
-import {ageStage,youthActivity,learningSummary} from "./childhood.js?v=20261222youth";
+import {ageStage,youthActivity,learningSummary} from "./childhood.js?v=life1";
 /**
  * Epoch — Civic management belongs to a constructed Council Lodge.
  *
@@ -15,7 +15,7 @@ import {VILLAGE_UPGRADES,structureLevel} from "./village-development.js?v=202612
 import {normalizedHunger,hungryStatus} from "./villager-nutrition.js?v=20261115food1";
 import {normalizedEnergy,villagerActivityText,villagerDayPhase} from "./villager-routines.js?v=20261115life1";
 import {councilLodge,councilStage} from "./council-evolution.js?v=20261115council1";
-import {residentRelationships} from "./relationships.js?v=20261115relations1";
+import {residentRelationships} from "./relationships.js?v=life1";
 
 export const MANAGEMENT_SECTIONS=Object.freeze(["overview","people","traditions"]);
 export const MANAGEMENT_SECTION_NAMES=Object.freeze({
@@ -135,7 +135,7 @@ function people(ui){
     <button type="button" class="sm-secondary" data-action="settlement-profile" data-id="${esc(p.id)}">Profile</button>
    </div>
    <div class="sm-person-footer">
-   <button type="button" class="sm-link" data-action="council-successor" data-id="${esc(p.id)}">
+   <button type="button" class="sm-link" data-action="council-successor" ${p.age<18?"disabled":""} data-id="${esc(p.id)}">
    ${chosen?"✓ Clear successor designation":"Designate as successor"}</button>
    ${cargo?`<small class="sm-cargo">Carrying ${esc(cargoLabel(p.cargo))}; delivery remains scheduled</small>`:""}
    </div></article>`;
