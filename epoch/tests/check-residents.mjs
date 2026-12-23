@@ -69,12 +69,12 @@ assert.equal(loaded.data.village.population,before);
 assert.equal(loaded.residentProfile(first.id).home.id,family.id,"housing survives succession");
 assert.equal(loaded.residentProfile(first.id).connections.clanmates.length,tribe.population-1);
 const legacy={version:1,worldSeed:12000,hero:{name:"Legacy"},village:{
- population:5,plots:{},buildings:[{id:"old_family",kind:"family",x:8,z:4,turn:0}],
+ population:6,plots:{},buildings:[{id:"old_family",kind:"family",x:8,z:4,turn:0}],
  stockpile:{x:0,z:8,items:{wood:0,stone:0,berries:0,vines:0}}}};
 store.set("epoch.stoneage.slot.2",JSON.stringify(legacy));
 const migrated=new GameState({slot:2});
-assert.equal(migrated.data.village.residents.length,4);
-assert.equal(migrated.villageHousing()[1].occupied,3,
+assert.equal(migrated.data.village.residents.length,5);
+assert.equal(migrated.villageHousing()[1].occupied,4,
  "newly migrated unassigned residents now fill the constructed Hut first");
 assert.equal(migrated.villageHousing()[0].occupied,1,
  "overflow residents still sleep at the communal camp");
@@ -82,13 +82,13 @@ assert.equal(migrated.residentProfile("legacy:resident:0").resident.homeId,"old_
 assert(!migrated.assignResidentHome("legacy:resident:0","old_family"),
  "keeping the same room is a no-op");
 assert(migrated.assignResidentHome("legacy:resident:0","camp"));
-assert.equal(migrated.villageHousing()[1].occupied,2);
+assert.equal(migrated.villageHousing()[1].occupied,3);
 assert(!migrated.assignResidentHome("legacy:resident:0","invalid"),"invalid housing never changes the roster");
 assert(migrated.assignResidentHome("legacy:resident:0","old_family"));
-assert.equal(migrated.villageHousing()[1].occupied,3);
-assert(!migrated.assignResidentHome("legacy:resident:3","old_family"),"full huts never accept an extra occupant");
-assert.equal(migrated.residentProfile("legacy:resident:3").resident.homeId,"camp");
-assert.equal(migrated.data.village.population,5);
+assert.equal(migrated.villageHousing()[1].occupied,4);
+assert(!migrated.assignResidentHome("legacy:resident:4","old_family"),"full huts never accept an extra occupant");
+assert.equal(migrated.residentProfile("legacy:resident:4").resident.homeId,"camp");
+assert.equal(migrated.data.village.population,6);
 migrated.save();
 const migratedAgain=new GameState({slot:2});
 assert.deepEqual(migratedAgain.data.village.residents,migrated.data.village.residents);

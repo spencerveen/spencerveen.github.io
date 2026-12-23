@@ -4,9 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b17"><title>Epoch | Dawn of the First Tribe</title>
 <link rel="stylesheet" href="./styles.css?v=20261115council1">
-<script src="https://cdn.babylonjs.com/babylon.js" defer></script>
-<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js" defer></script>
-<script type="module" src="./js/main.js?v=20261115tribefamily2"></script>
+<script type="module" src="./js/boot.js?v=20261222homes"></script>
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="3D Stone Age world"></canvas><div class="vignette"></div>
@@ -41,7 +39,12 @@
 <div id="modal" class="modal-overlay hidden"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><button id="close-modal" type="button" aria-label="Close dialog">×</button><span class="kicker" id="dialog-eyebrow">A MOMENT BY THE FIRE</span><h2 id="dialog-title">Game menu</h2><div id="guide"></div></div></div>
 <div id="start-screen" role="region" aria-label="Epoch title and save selection">
  <div class="epoch-opening-card"><div class="epoch-opening-header"><span class="epoch-crest">E</span><span><strong>EPOCH</strong><small>DAWN OF THE FIRST TRIBE</small></span></div>
- <h1>Before the Dawn</h1><p>Preparing the title screen...</p></div>
+ <h1>Before the Dawn</h1><p>Preparing the title screen...</p>
+ <div id="boot-retry" hidden role="alert">The title is taking longer than expected. <button class="epoch-title-secondary" onclick="location.reload()">Retry</button></div></div>
 </div>
 <div id="loading" class="hidden"><div class="monogram big">E</div><h2>Building the first world</h2><p>Preparing the Stone Age...</p></div>
+<script>
+ // This fallback works even when the entry module itself stalls.
+ setTimeout(()=>document.getElementById("boot-retry")?.removeAttribute("hidden"),15000);
+</script>
 </body></html>

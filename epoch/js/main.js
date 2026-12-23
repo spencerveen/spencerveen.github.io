@@ -1,15 +1,15 @@
-import {GameState} from "./state.js?v=20261115tribefamily2";
+import {GameState} from "./state.js?v=20261222homes";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {World} from "./world.js?v=20261115tribefamily1";
-import {UI} from "./ui.js?v=20261115tribefamily2";
-import {TitleScreen} from "./title-screen.js?v=20261114r";
+import {UI} from "./ui.js?v=20261222homes";
+
 import {readSlot} from "./save-slots.js?v=20261113m";
 import {nearbySocialPairs} from "./relationships.js?v=20261115relations1";
 const loading=document.getElementById("loading");
 // Load the 3D game ONLY when a save is selected or a new founder is created.
 // The title screen and character creator therefore appear before gameplay.
 let sessionStarted=false;
-async function startEpoch({slot,newGame=false,founder=null}){
+export async function startEpoch({slot,newGame=false,founder=null}){
  if(sessionStarted)throw new Error("A game is already running.");
  if(!newGame&&!readSlot(slot))throw new Error("That save slot is empty or unavailable.");
  if(!globalThis.BABYLON)throw new Error("Babylon.js failed to load. Check your connection.");
@@ -188,4 +188,3 @@ async function startEpoch({slot,newGame=false,founder=null}){
   throw error;
  }
 }
-new TitleScreen({onStart:startEpoch});

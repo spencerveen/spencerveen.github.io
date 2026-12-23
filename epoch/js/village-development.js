@@ -17,7 +17,7 @@ export const VILLAGE_UPGRADES=Object.freeze({
  family:Object.freeze({
   title:"Extended Sleeping Hut",kind:"family",
   description:"Expand an individual hut with an extra sleeping alcove.",
-  benefit:"+2 beds in this hut (3 → 5)",
+  benefit:"+2 beds in this hut (4 → 6)",
   cost:Object.freeze({wood:12,stone:8,vines:3})
  }),
  hearth:Object.freeze({
@@ -45,7 +45,7 @@ export const structureLevel=building=>developmentLevel(building?.level);
 export const stockpileLevel=pile=>developmentLevel(pile?.level);
 export const upgradedBuilding=(village,kind)=>!!(village?.buildings||[])
  .find(b=>b.kind===kind&&structureLevel(b)===2);
-export const upgradedHutBeds=building=>3+(structureLevel(building)-1)*2;
+export const upgradedHutBeds=building=>4+(structureLevel(building)-1)*2;
 export const workerGatherDurationMultiplier=village=>upgradedBuilding(village,"lore")?.8:1;
 export const workshopKnowledgeMultiplier=village=>upgradedBuilding(village,"lore")?1.5:1;
 export const councilYearCulture=village=>upgradedBuilding(village,"council")?2:0;

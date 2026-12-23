@@ -1,5 +1,5 @@
-import {BUILDINGS} from "./settlement.js?v=20261115council1";
-import {VILLAGE_UPGRADES,structureLevel,stockpileLevel} from "./village-development.js?v=20261114development1";
+import {BUILDINGS} from "./settlement.js?v=20261222homes";
+import {VILLAGE_UPGRADES,structureLevel,stockpileLevel} from "./village-development.js?v=20261222homes";
 import {nearStockpile,VILLAGE_RADIUS,STOCKPILE_INTERACT_RANGE} from "./stockpile.js?v=20261114development1";
 import {STOCKPILE_ITEM_IDS,ITEMS,itemCapacity,toolMaxDurability,toolCondition} from "./inventory.js?v=20261114fish1";
 import {CRAFTING_PLANS} from "./equipment.js?v=20261114craft1";
@@ -14,7 +14,7 @@ const near=ui=>nearStockpile(ui.state.data.village.stockpile,ui.world.player.pos
 const kindIcon={family:"⌂",hearth:"♨",lore:"✦",council:"❖"};
 const destination={family:"Housing",lore:"Technology",council:"Council Lodge",hearth:"Hearth"};
 const purpose={
- family:"A home for three villagers. Open it to see who lives here and check available beds.",
+ family:"A home for four villagers. Open it to see who lives here and check available beds.",
  lore:"Your place of discovery. Open it to research technologies for your people.",
  council:"Your tribal leadership hall. Click to assign jobs, manage housing, name a successor and develop traditions.",
  hearth:"A communal fire for roasting hunted meat into nourishing food."
@@ -115,7 +115,7 @@ function peoplePanel(ui){
  for(const h of homes){
   html+='<div class="timeline"><b>'+esc(h.label)+'</b><span>'+
    (h.id==="camp"?"Founder + ":"")+h.occupied+' / '+h.capacity+
-   ' resident beds occupied</span></div>';
+   ' resident beds occupied'+(h.reserved?" · Family reserved":"")+'</span></div>';
  }
  html+='<h3 class="section-heading">Village residents</h3>'+
   '<div class="entry resident-row"><div><h3>'+esc(state.data.hero.name)+'</h3><p>Age '+
@@ -205,7 +205,7 @@ function buildPanel(ui){
   const missing=shortages(definition.cost,items);
   html+=`<div class="entry village-build-card"><div class="research-heading"><h3>${kindIcon[kind]} ${esc(definition.name)}</h3>${existing.length?`<span class="tag">${existing.length} built</span>`:""}</div>
    <p>${esc(purpose[kind])}</p>
-   <small class="building-purpose">${kind==="family"?"View residents · +3 housing capacity":kind==="hearth"?"Cooking · roasted meat and meals":"Opens "+destination[kind]}</small>
+   <small class="building-purpose">${kind==="family"?"View residents · +4 housing capacity":kind==="hearth"?"Cooking · roasted meat and meals":"Opens "+destination[kind]}</small>
    ${!already?requiredMaterials(definition.cost,items):""}
    ${already?`<button type="button" data-action="select-building" data-id="${esc(existing[0].id)}">Open ${destination[kind]}</button>`:
     `<button type="button" data-action="start-building" data-kind="${kind}" ${locked.length?"disabled":""}>${locked.length?"Requires "+esc(prereq(locked[0])):"Place "+esc(definition.name)}</button>`}

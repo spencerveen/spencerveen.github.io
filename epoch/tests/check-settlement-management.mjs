@@ -39,11 +39,11 @@ assert(hasCouncilLodge(state.data.village));
 const lodge=councilLodge(state.data.village);
 assert.equal(lodge.id,"council_1");
 assert.equal(councilStage(lodge).name,"Council Lodge");
-assert.equal(state.villageCapacity(),8);
+assert.equal(state.villageCapacity(),9);
 const overview=settlementManagementPage(ui,"overview");
 assert(overview.includes("Life in your tribe"));
 assert(overview.includes("Council Lodge"));
-assert(overview.includes("3 / 8"));
+assert(overview.includes("3 / 9"));
 assert(overview.includes("Manage your people"));
 assert(overview.includes("Culture tree"));
 assert(!overview.includes('data-action="settlement-deposit-all"'),

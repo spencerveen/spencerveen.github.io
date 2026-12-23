@@ -1,19 +1,19 @@
-import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=20261115tribefamily2";
+import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=20261222homes";
 import {COOKING_RECIPES} from "./cooking.js?v=20261114fish2";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {FOOD_EFFECTS} from "./survival.js?v=20261114fish1";
 import {TRIBE_INTERACT_RANGE,TRIBE_TRUST_GOAL} from "./tribes.js?v=20261115tribefamily1";
 import {tribeFamilySummary,tribeFamilyDescription} from "./tribe-families.js?v=20261115tribefamily1";
-import {BUILDINGS} from "./settlement.js?v=20261115council1";
-import {villagePanel,selectVillageBuilding,openStockpile,handleVillageAction} from "./village-ui.js?v=20261115tribefamily1";
+import {BUILDINGS} from "./settlement.js?v=20261222homes";
+import {villagePanel,selectVillageBuilding,openStockpile,handleVillageAction} from "./village-ui.js?v=20261222homes";
 import {VILLAGER_JOBS} from "./villager-jobs.js?v=20261114jobs2";
 import {cargoLabel,cargoCount} from "./villager-hauling.js?v=20261114haul1";
 import {villagerDayPhase,villagerActivityText,normalizedEnergy} from "./villager-routines.js?v=20261115life1";
 import {normalizedHunger,hungryStatus,VILLAGER_FOOD_PRIORITY} from "./villager-nutrition.js?v=20261115food1";
 import {inventoryPanel,handlePackAction} from "./inventory-ui.js?v=20261114fish1";
 import {DEV_CHEATS} from "./dev-cheats.js?v=20261114devpanel1";
-import {structureLevel,hearthExtraServing} from "./village-development.js?v=20261114development1";
-import {settlementManagementPage,MANAGEMENT_SECTIONS} from "./settlement-management.js?v=20261115tribefamily1";
+import {structureLevel,hearthExtraServing} from "./village-development.js?v=20261222homes";
+import {settlementManagementPage,MANAGEMENT_SECTIONS} from "./settlement-management.js?v=20261222homes";
 import {councilLodge,councilStage} from "./council-evolution.js?v=20261115council1";
 const $=id=>document.getElementById(id);
 const esc=value=>String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -174,12 +174,14 @@ export class UI{
   const load=cargoLabel(resident.cargo);
   const homeLabel=home?.label||"Communal camp";
   const homesHtml=homes.map(unit=>{
-   const isCurrent=unit.id===resident.homeId,full=unit.occupied>=unit.capacity;
+   const isCurrent=unit.id===resident.homeId&&(!resident.householdId||
+    this.state.data.village.residents.every(p=>p.householdId!==resident.householdId||p.homeId===unit.id));
+   const full=!this.state.canMoveHome(resident,unit);
    return '<div class="resident-home-choice"><span><strong>'+esc(unit.label)+'</strong><small>'+
     unit.occupied+' / '+unit.capacity+' beds occupied</small></span>'+
     '<button type="button" data-action="resident-home" data-id="'+esc(resident.id)+
     '" data-home="'+esc(unit.id)+'" '+(isCurrent||full?'disabled':'')+'>'+
-    (isCurrent?'Current home':full?'Full':'Move here')+'</button></div>';
+    (isCurrent?'Current home':full?(unit.reserved?'Reserved':'No room'):resident.householdId?'Move family':'Move here')+'</button></div>';
   }).join("");
   const familyLink=(person,kin)=>person.isLeader?
    '<strong>'+esc(person.name)+' · '+esc(kin)+' · Village leader</strong>':
@@ -224,7 +226,7 @@ export class UI{
    '<button type="button" data-action="name-successor" data-id="'+esc(resident.id)+'">'+
    (selected?'Clear successor':'Name as successor')+'</button></div>'+
    '<h3 class="section-heading">Housing assignment</h3>'+
-   '<p class="context-note">Move this resident to an available place without exceeding its bed capacity. The founder occupies one communal camp bed.</p>'+
+   '<p class="context-note">'+(resident.householdId?"The entire household moves together. A Hut is reserved for this family.":"Choose an open bed. Family Huts are reserved.")+'</p>'+
    '<div class="resident-home-options">'+homesHtml+'</div>'+
    '<h3 class="section-heading">Friendships &amp; partnerships</h3>'+
    '<div class="entry"><p class="context-note">Relationships grow through real conversations and shared Hut life. Partnerships require a strong bond and adulthood; they do not automatically move villagers or create children.</p>'+
@@ -236,8 +238,10 @@ export class UI{
      '</span></div>').join(''):
     '<p class="context-note">No established personal bonds yet. Villagers need time together to become friends.</p>')+'</div>'+
    '<h3 class="section-heading">Family ties</h3>'+
-   '<div class="entry"><p class="context-note">These are real inherited family records from their original tribe, independent of current housing. Family household management comes in Phase 7A.2B.</p>'+
-   (family.headOfHousehold?'<p><strong>Original household head</strong></p>':'')+
+   '<div class="entry"><p class="context-note">Family ties survive relocation. Choose a residence above to move the household together.</p>'+
+   (family.headOfHousehold?'<p><strong>Household head</strong></p>':
+    resident.householdId&&resident.age>=18?
+     '<button type="button" class="game-button" data-action="household-head" data-id="'+esc(resident.id)+'">Appoint household head</button>':'')+
    '<h3>Parents</h3>'+familyNames(family.parents,'No recorded parents in the village.','parent')+
    '<h3>Partner</h3>'+(family.partner?familyLink(family.partner,'Partner'):
     '<span class="context-note">No original tribal partner recorded.</span>')+
@@ -291,12 +295,13 @@ export class UI{
     (!this.state.enough(request.cost)?"disabled":"")+
     '>Offer supplies · +35 Trust</button></div>';
   }else if(progress.ready){
-   const housing=space>=tribe.population;
+   const housing=!!progress.plan;
    interaction='<div class="entry"><h3>Invite the tribe to settle with you</h3>'+
     '<p>'+esc(leader.name)+' now trusts you enough to relocate their entire tribe. The old camp will be dismantled and its people will become permanent residents.</p>'+
     '<p class="context-note">Free housing '+space+' · Arriving '+tribe.population+'. '+
     (!this.state.data.village.stockpile?"Establish your village stockpile before inviting anyone.":
-     !housing?"Build more Huts to make room for the entire tribe.":"Your village has room for everyone.")+'</p>'+
+     !housing?"Build an empty Hut. Families need room together and other villagers need separate beds.":
+     tribe.members.some(p=>p.householdId&&progress.plan.get(p.id)==="camp")?"The family will stay together in camp until you move them.":"Your village has room for everyone.")+'</p>'+
     '<button type="button" data-action="tribe-invite" '+
     (!housing||!this.state.data.village.stockpile?"disabled":"")+
     '>Welcome '+tribe.population+' villagers</button></div>';
@@ -470,7 +475,7 @@ export class UI{
   if(!this.hasBuilding("family"))return {title:"Homes for your people",description:"Build a Hut through your stockpile. Click it to inspect the household.",progress:p.items.wood+"/10 stored wood · "+p.items.stone+"/6 stored stone",action:"Find stockpile",target:"stockpile"};
   if(!this.hasBuilding("council"))return {title:"A place for your people",description:"Build a Council Lodge at the stockpile to organize villagers and preserve your culture.",progress:p.items.wood+"/14 stored wood · "+p.items.stone+"/8 stored stone",action:"Find stockpile",target:"stockpile"};
   if(!d.civics.includes("community"))return {title:"Become a community",description:"Click the Council Lodge, open its Culture tree, and establish Tribal Community.",progress:have("wood")+"/8 wood · "+have("food")+"/6 berries · "+d.culture+"/5 culture",action:"Find council",target:"council"};
-  return {title:"A village worth building",description:"Explore the wilderness, welcome new people, and build Huts for your growing community.",progress:"Your next chapter is yours to choose",action:"Find hut",target:"family"};
+  return {complete:true,title:"A village worth building",description:"Explore the wilderness, welcome new people, and build Huts for your growing community.",progress:"Your next chapter is yours to choose",action:"Find hut",target:"family"};
  }
  followObjective(){
   const target=this.objective().target;if(target==="found"){this.openFounding();return}if(target==="pack"){this.openPanel("pack");return}
@@ -505,9 +510,9 @@ export class UI{
    '<h3>'+esc(unit.label)+'</h3><p>A home for up to '+unit.capacity+' villagers.</p></div>'+
    '<div class="village-population"><div><small>OCCUPIED BEDS</small><strong>'+
    unit.occupied+' / '+unit.capacity+'</strong></div><span>'+
-   (unit.capacity-unit.occupied)+' available</span></div>'+
+   (unit.reserved?"Reserved for family":unit.free+" available")+'</span></div>'+
    '<h3 class="section-heading">Who lives here?</h3>';
-  if(!residents.length)html+='<div class="entry"><h3>Unoccupied Hut</h3><p>No one has moved into this home yet. Assign villagers from the People section of your village stockpile.</p></div>';
+  if(!residents.length)html+='<div class="entry"><h3>Unoccupied Hut</h3><p>No one has moved into this home yet. Assign villagers from the Council Lodge or a resident profile.</p></div>';
   for(const person of residents){
    const description=person.originTribeName?
     'From '+esc(person.originTribeName):'Longtime village resident';
@@ -556,9 +561,9 @@ export class UI{
  }
  render(){
   const d=this.state.data,o=this.objective(),placing=!!(this.world.placingStockpile||this.world.placingBuilding);
-  // After founding, the top-left surface becomes a simple survival-only HUD.
-  $("objective-guide").hidden=!!d.village.stockpile;
-  document.body.classList.toggle("village-established",!!d.village.stockpile);
+  // Keep the next goal visible until the player establishes Tribal Community.
+  $("objective-guide").hidden=placing||!!o.complete;
+  document.body.classList.toggle("village-established",$("objective-guide").hidden);
   this.renderVitals();
   $("year").textContent=this.state.formatYear();$("generation").textContent="GEN "+roman(d.generation);
   $("science").textContent=d.knowledge;$("culture").textContent=d.culture;$("objective-title").textContent=o.title;$("objective-description").textContent=o.description;$("objective-progress").textContent=o.progress;$("objective-action").textContent=o.action;
@@ -617,6 +622,14 @@ export class UI{
     this.openResident(this.activeResidentId);
     this.toast("Work assignment saved.");
    }else this.toast("That assignment could not be changed.");
+   return;
+  }
+  if(action==="household-head"){
+   if(this.modal!=="resident"||btn.dataset.id!==this.activeResidentId)return;
+   if(this.state.appointHouseholdHead(this.activeResidentId)){
+    this.openResident(this.activeResidentId);
+    this.toast("Household head updated.");
+   }
    return;
   }
   if(action==="resident-home"){

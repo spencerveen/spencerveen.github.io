@@ -3,7 +3,7 @@ import {SURVIVAL,freshSurvival,normalizeSurvival,maxStamina,spendStamina,effecti
 import {COOKING_RECIPES,COOKING_REACH,prepareCooking} from "./cooking.js?v=20261114development1";
 import {newDevCheats,validDevCheat} from "./dev-cheats.js?v=20261114devpanel1";
 import {LEGACY_KEY,saveSlotKey} from "./save-slots.js?v=20261113m";
-import {BUILDINGS,PLOT_BY_ID,plotAtHome,capacity,emptyVillage} from "./settlement.js?v=20261115relations1";
+import {BUILDINGS,PLOT_BY_ID,plotAtHome,capacity,emptyVillage} from "./settlement.js?v=20261222homes";
 import {normalizeBuildings,placementCheck,UNIQUE_BUILDINGS} from "./village-placement.js?v=20261114development1";
 import {LEGACY_HOME,createStockpile,normalStockpile,stockpileCount,stockpileUsed,
  stockpileCapacity,STOCKPILE_CAPACITY,stockpileSpace,stockpileHas,payStockpile,nearStockpile,withinVillage,
@@ -15,9 +15,9 @@ import {tribeAtChunk,normalizeTribeRecords,tribeTrust,tribeAidRequest,
  TRIBE_TRUST_GOAL,TRIBE_AID_TRUST} from "./tribes.js?v=20261115tribefamily1";
 import {normalizeRelationships,advanceSocialRelationships,advanceHouseholdRelationships,pruneRelationships,
  residentRelationships,relationshipSummary,seedTribePartnerships} from "./relationships.js?v=20261115tribefamily1";
-import {legacyResidents,normalizeResidents,normalizeHomes,housingUnits,
+import {arrivalPlan,refreshHeads,canMoveHome,legacyResidents,normalizeResidents,normalizeHomes,housingUnits,
  moveResidentHome,houseCampResidents,assignResidentJob,residentConnections,residentFamily,ageVillageResidents,normalizeDeceasedResidents,
- NATURAL_DEATH_AGE} from "./residents.js?v=20261115tribefamily1";
+ NATURAL_DEATH_AGE} from "./residents.js?v=20261222homes";
 import {ITEMS,INVENTORY_SLOTS,canonicalItem,emptyInventory,emptyUnpacked,normalizeInventory,
  normalizeUnpacked,migrateResources,addItems,removeItems,countItem,
  resourceTotals,occupiedSlots,unpackedCount,retrieveUnpacked,toolCondition,toolMaxDurability} from "./inventory.js?v=20261114fish1";
@@ -31,7 +31,7 @@ import {advanceVillagerHunger,consumeVillagerMeal,availableVillageMeals,
  normalizedHunger,VILLAGER_MEAL_AT,VILLAGER_CRITICAL_HUNGER} from "./villager-nutrition.js?v=20261115food1";
 import {VILLAGE_UPGRADES,DEVELOPMENT_MAX_LEVEL,structureLevel,stockpileLevel,upgradedBuilding,
  hearthExtraServing,workshopKnowledgeMultiplier,councilYearCulture}
- from "./village-development.js?v=20261114development1";
+ from "./village-development.js?v=20261222homes";
 export const SKILLS=[
   ["woodcutting","Woodcutting"],["mining","Mining"],["foraging","Foraging"],
   ["crafting","Crafting"],["cooking","Cooking"],["fishing","Fishing"],["construction","Construction"],["survival","Survival"]
@@ -397,7 +397,8 @@ export class GameState{
   const trust=tribeTrust(tribe,record),request=record.status==="active"?tribeAidRequest(tribe,record):null;
   return {tribe,record:{...record},trust,request,
    ready:record.status==="active"&&trust>=TRIBE_TRUST_GOAL,
-   space:this.villageCapacity()-this.data.village.population};
+   space:this.villageHousing().reduce((n,h)=>n+h.free,0),
+   plan:arrivalPlan(this.data.village,tribe.members)};
  }
  aidTribe(id,expectedStage){
   const progress=this.tribeProgress(id);
@@ -415,7 +416,7 @@ export class GameState{
   const progress=this.tribeProgress(id);
   if(!progress||!progress.ready||!this.data.village.stockpile)return false;
   const {tribe,space}=progress;
-  if(space<tribe.population)return false;
+  if(!progress.plan||space<tribe.population)return false;
   const existing=new Set(this.data.village.residents.map(v=>v.id));
   if(tribe.members.some(m=>existing.has(m.id)))return false;
   // One transaction: the entire tribe relocates or none of it does.
@@ -426,13 +427,12 @@ export class GameState{
    headOfHousehold:member.headOfHousehold===true,
    originTribeId:tribe.id,originTribeName:tribe.name,
    role:member.role==="leader"?"formerLeader":"resident",recruitment:"peaceful",
-   joinedYear:this.data.year,homeId:null,job:"idle",energy:100,resting:false,hunger:100,lastMeal:null,cargo:{},haulPosition:null,
+   joinedYear:this.data.year,homeId:progress.plan.get(member.id),job:"idle",energy:100,resting:false,hunger:100,lastMeal:null,cargo:{},haulPosition:null,
    memories:[{year:this.data.year,text:"Welcomed peacefully from "+tribe.name+"."}]
   }));
   this.data.village.residents.push(...arrivals);
   // Preserve tribal partnerships in the normal reciprocal friendship system.
   seedTribePartnerships(this.data.village,arrivals,this.data.year);
-  // Family co-housing will be added in 7A.2B; current bed accounting is unchanged.
   normalizeHomes(this.data.village);
   this.data.village.population=this.data.village.residents.length+1;
   this.data.tribes[id].status="relocated";
@@ -555,14 +555,25 @@ export class GameState{
   const drop=this.deliverVillagerCargo(id);
   return {...drop,removed:pick.removed,goods:pick.goods};
  }
+ canMoveHome(person,unit){return canMoveHome(this.data.village,person,unit)}
  villageHousing(){return housingUnits(this.data.village)}
  villageRelationshipSummary(){return relationshipSummary(this.data.village)}
+ appointHouseholdHead(id){
+  const roster=this.data.village.residents;
+  const person=roster.find(p=>p.id===id);
+  if(!person?.householdId||person.age<18||person.headOfHousehold)return false;
+  for(const p of roster){
+   if(p.householdId===person.householdId)p.headOfHousehold=p===person;
+  }
+  this.changed(person.name+" now leads the household.");
+  return true;
+ }
  assignResidentHome(id,homeId){
   const changed=moveResidentHome(this.data.village,id,homeId,this.data.year);
   if(!changed)return false;
   const resident=this.data.village.residents.find(r=>r.id===id);
   const unit=housingUnits(this.data.village).find(h=>h.id===homeId);
-  this.changed(resident.name+" moved to "+unit.label+".");
+  this.changed(resident.name+(resident.householdId?" and household moved to ":" moved to ")+unit.label+".");
   return true;
  }
  /** Council action: voluntarily fill spare Hut beds from communal camp.
@@ -577,7 +588,7 @@ export class GameState{
   return {ok:moved>0,count:moved,
    reason:moved?moved+" villager"+(moved===1?" has":"s have")+
     " moved from the communal camp into Huts.":
-    "No available Hut beds or camp residents to move."};
+    "No campers fit the available Huts. Families need a Hut together."};
  }
  survivalStatus(){
   const vitals=this.data.survival;
@@ -681,6 +692,7 @@ export class GameState{
   // Successors leave their worker cargo in village storage before taking office.
   if(this.data.village.stockpile)transferCargo(chosen.cargo,this.data.village.stockpile);
   this.data.village.residents=roster.filter(r=>r.id!==chosen.id);
+  refreshHeads(this.data.village);
   this.data.village.population=this.data.village.residents.length+1;
   this.data.hero={name:chosen.name,age:chosen.age,
    appearance:randomAppearance("epoch:villager:"+chosen.id,chosen.sex),sourceResidentId:chosen.id};

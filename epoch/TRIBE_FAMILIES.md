@@ -54,10 +54,19 @@ They are not allowed to take adult gathering professions until age 18.
 Ordinary resident aging already advances recruited children on the active
 village clock.
 
-## Out of scope until later milestones
+## Household housing
 
-**7A.2B:** Reserve whole family Huts, appoint household heads, increase
-Hut capacity from three to four beds, and make family moves together.
+**7A.2B** gives standard Huts four beds and extended Huts six. Each recruited
+family gets an empty Hut when possible. The family can stay together in camp
+if that is the only arrangement with space for the entire tribe. Spare beds
+in a family Hut are reserved. A move from any member’s profile moves everyone.
+The Council moves camping families before independent residents.
+
+Existing saves keep valid assignments. To reunite a split household, select
+an empty Hut from a member’s profile. If a head leaves, the oldest remaining
+member takes over. Run `node tests/check-households.mjs` to check these rules.
+
+## Later milestones
 
 **7A.2C:** Wilderness-child aging, dedicated child/teen animations,
 play, learning, age-specific routines and supervised work.

@@ -10,7 +10,7 @@
  */
 import {VILLAGER_JOBS} from "./villager-jobs.js?v=20261114jobs2";
 import {cargoCount,cargoLabel} from "./villager-hauling.js?v=20261114haul1";
-import {VILLAGE_UPGRADES,structureLevel} from "./village-development.js?v=20261114development1";
+import {VILLAGE_UPGRADES,structureLevel} from "./village-development.js?v=20261222homes";
 import {normalizedHunger,hungryStatus} from "./villager-nutrition.js?v=20261115food1";
 import {normalizedEnergy,villagerActivityText,villagerDayPhase} from "./villager-routines.js?v=20261115life1";
 import {councilLodge,councilStage} from "./council-evolution.js?v=20261115council1";
@@ -50,13 +50,13 @@ function overview(ui,lodge,stage){
  const food=state.villageFoodStatus(),housing=state.villageHousing();
  const employed=roster.filter(p=>p.job&&p.job!=="idle").length;
  const needs=roster.filter(managementNeedsAttention).length;
- const freeBeds=state.villageCapacity()-v.population;
+ const freeBeds=housing.reduce((n,h)=>n+h.free,0);
  const shift=villagerDayPhase(state.clockInfo().hour);
  const social=state.villageRelationshipSummary();
  const alerts=[];
  if(food.critical)alerts.push(`<li class="sm-alert warn">${food.critical} villager${food.critical===1?" is":"s are"} critically hungry. Prepare food at the Cooking Hearth and deliver it to the stockpile.</li>`);
  if(needs)alerts.push(`<li class="sm-alert">${needs} villager${needs===1?" needs":"s need"} food or rest.</li>`);
- if(freeBeds<=0)alerts.push('<li class="sm-alert">All beds are occupied. Expand a Hut through the stockpile before recruiting more people.</li>');
+ if(freeBeds<=0)alerts.push('<li class="sm-alert">All beds are occupied or reserved. Build another Hut before recruiting.</li>');
  if(!employed&&roster.length)alerts.push('<li class="sm-alert">No residents have been assigned work. Use People & Jobs to assign villagers.</li>');
  const jobCounts=Object.entries(VILLAGER_JOBS).filter(([id])=>id!=="idle").map(([id,job])=>
   `<div class="sm-job-count"><span>${esc(job.name)}</span><strong>${roster.filter(p=>p.job===id).length}</strong></div>`).join("");
@@ -85,7 +85,7 @@ function overview(ui,lodge,stage){
  <section class="sm-card"><div class="sm-card-heading"><h3>Leadership</h3><span>Generation ${state.data.generation}</span></div>
  <p>Current leader · ${esc(state.data.hero.name)}</p>
  <p>Designated successor · ${esc(successorName(state)||"Not selected")}</p>
- <p>Home spaces · ${housing.reduce((sum,h)=>sum+h.capacity-h.occupied,0)} unoccupied</p>
+ <p>Home spaces · ${housing.reduce((sum,h)=>sum+h.free,0)} available</p>
  <p>Friendships · ${social.friendships} · Partnerships · ${social.partnerships}</p>
  <button type="button" class="sm-link" data-action="settlement-section" data-section="traditions">Plan succession & traditions</button></section></div>
  <div class="sm-footer-actions"><span>For building improvements and inventory, visit the Stockpile. Huts manage their own households; the Toolmaker and Hearth keep their original functions.</span></div>`;
@@ -94,13 +94,13 @@ function people(ui){
  const state=ui.state,v=state.data.village,roster=v.residents||[],homes=state.villageHousing();
  const busy=roster.filter(p=>p.job!=="idle").length,needs=roster.filter(managementNeedsAttention).length;
  const campers=roster.filter(p=>p.homeId==="camp").length;
- const freeHutBeds=homes.filter(h=>h.id!=="camp").reduce((n,h)=>n+Math.max(0,h.capacity-h.occupied),0);
+ const freeHutBeds=homes.filter(h=>h.id!=="camp").reduce((n,h)=>n+h.free,0);
  const filter=ui.settlementFilter||"all",query=(ui.settlementSearch||"").toLowerCase().trim();
  const jobOptions=current=>Object.entries(VILLAGER_JOBS).map(([id,job])=>
   `<option value="${id}" ${id===current?"selected":""}>${esc(job.name)}</option>`).join("");
  const homeOptions=person=>homes.map(h=>{
-  const full=h.occupied>=h.capacity&&person.homeId!==h.id;
-  return `<option value="${esc(h.id)}" ${person.homeId===h.id?"selected":""} ${full?"disabled":""}>${esc(h.label)} (${h.occupied}/${h.capacity})</option>`;
+  const full=person.homeId!==h.id&&!state.canMoveHome(person,h);
+  return `<option value="${esc(h.id)}" ${person.homeId===h.id?"selected":""} ${full?"disabled":""}>${esc(h.label)} (${h.occupied}/${h.capacity})${h.reserved?" · Reserved":""}</option>`;
  }).join("");
  const rows=roster.map(p=>{
   const actor=ui.world.people.find(a=>a.id===p.id);
@@ -129,7 +129,7 @@ function people(ui){
    </div>
    <div class="sm-person-controls">
     <label>Occupation<select data-settlement-job="${esc(p.id)}" aria-label="Assign occupation for ${esc(p.name)}" ${p.age<18?"disabled title=\"Children cannot take adult professions until age 18\"":""}>${jobOptions(p.job)}</select></label>
-    <label>Residence<select data-settlement-home="${esc(p.id)}" aria-label="Choose residence for ${esc(p.name)}">${homeOptions(p)}</select></label>
+    <label>${p.householdId?"Family residence":"Residence"}<select data-settlement-home="${esc(p.id)}" aria-label="Choose residence for ${esc(p.name)}">${homeOptions(p)}</select></label>
     <button type="button" class="sm-secondary" data-action="settlement-profile" data-id="${esc(p.id)}">Profile</button>
    </div>
    <div class="sm-person-footer">
@@ -139,12 +139,12 @@ function people(ui){
    </div></article>`;
  }).join("");
  return `<div class="sm-section-intro"><div><span class="sm-eyebrow">PEOPLE & JOBS</span><h3>Everyone in the tribe</h3>
- <p>Assign jobs, move villagers into Huts, and designate your next leader. Changes save immediately.</p></div>
+ <p>Assign jobs, move households together, and designate your next leader. Changes save immediately.</p></div>
  <span class="sm-shift">${busy} assigned · ${needs} need attention</span></div>
  ${freeHutBeds>0&&campers>0?`<div class="sm-footer-actions sm-house-camp">
  <button type="button" class="sm-primary" data-action="council-house-camp">
- Move ${Math.min(campers,freeHutBeds)} camper${Math.min(campers,freeHutBeds)===1?"":"s"} into Huts</button>
- <span>Assign available real Hut beds in one step. Already housed families keep their rooms.</span>
+ Move eligible campers into Huts</button>
+ <span>Families move together into empty Huts first. Other campers take open beds.</span>
  </div>`:""}
  <div class="sm-people-tools"><label class="sm-search-label">Find resident
  <input id="sm-search" type="search" placeholder="Search names, jobs, homes" autocomplete="off" value="${esc(query)}"></label>

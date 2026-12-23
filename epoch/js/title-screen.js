@@ -1,5 +1,5 @@
 import {MAX_SAVE_SLOTS,allSaveSummaries,mostRecentSave,removeSlot,migrateLegacySave} from "./save-slots.js?v=20261114r";
-import {HAIR_STYLES,HAIR_COLORS,SKIN_TONES,normalizeAppearance,founderAppearance} from "./characters.js?v=20261113m";
+import {HAIR_STYLES,HAIR_COLORS,SKIN_TONES,normalizeAppearance,founderAppearance} from "./characters.js?v=portrait";
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yearText=n=>Number(n)<0?Math.abs(n).toLocaleString()+" BCE":(Number(n)+1)+" CE";
 const dateText=stamp=>stamp?new Date(stamp).toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric"}):"Previously saved";
@@ -164,6 +164,7 @@ export class TitleScreen {
   if(!selectedSlot)return;
   this.busy=true;
   button.disabled=true;
+  button.textContent="Loading world…";
   try{
    await this.onStart({slot:selectedSlot,newGame,founder:newGame?{name:this.name.trim().slice(0,24),appearance:normalizeAppearance(this.appearance)}:null});
    this.hide();

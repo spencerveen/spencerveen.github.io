@@ -14,17 +14,19 @@ export function launchBrowser(){
 // It lets tests advance the same world update used by the render loop when
 // software-rendered Chromium has a low frame rate.
 export async function observeWorld(page){
- await page.evaluate(async()=>{
-  if(window.__epochTestProbe)return;
-  const entry=document.querySelector('script[type="module"][src]');
-  const text=await (await fetch(entry.src)).text();
-  const match=text.match(/import\s*\{\s*World\s*\}\s*from\s*["']([^"']+)/);
-  if(!match)throw new Error("World entry import not found");
-  const {World}=await import(new URL(match[1],entry.src).href);
-  const original=World.prototype.update;
-  World.prototype.update=function(dt){window.__epochTestWorld=this;return original.call(this,dt)};
-  window.__epochTestProbe=true;
- });
+ // Intercept only in the test page. Importing World before the player
+ // selects a save would bind it to an unloaded Babylon engine.
+ await page.route(/\/js\/world\.js(?:\?|$)/,async route=>{
+  const response=await route.fetch();
+  const body=await response.text();
+  await route.fulfill({response,body:body+`\n
+   const originalUpdate=World.prototype.update;
+   World.prototype.update=function(dt){
+    window.__epochTestWorld=this;
+    return originalUpdate.call(this,dt);
+   };
+  `});
+ },{times:1});
 }
 
 export async function continueGame(page,{model=false}={}){

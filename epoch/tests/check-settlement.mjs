@@ -34,12 +34,12 @@ assert.equal(fresh.depositAllToStockpile(LEGACY_HOME.x,LEGACY_HOME.z),110,"Depos
 assert.equal(fresh.stockpileInfo().items.wood,70);
 assert.equal(fresh.stockpileInfo().items.stone,40);
 assert(fresh.buildVillagePlot("family_1"),"First hut built");
-assert.equal(fresh.villageCapacity(),8,"Each hut adds exactly three places");
+assert.equal(fresh.villageCapacity(),9,"Each hut adds exactly four places");
 assert.equal(fresh.data.village.population,1,"housing adds capacity but not extra villagers");
 assert(fresh.data.shelter,"Legacy shelter compatibility flag");
 assert.equal(fresh.buildVillagePlot("family_1"),false,"Cannot double-build a plot");
 assert(fresh.buildVillagePlot("family_2"));
-assert.equal(fresh.villageCapacity(),11);
+assert.equal(fresh.villageCapacity(),13);
 assert(!fresh.buildVillagePlot("hearth_1"),"Tech prerequisites enforced");
 fresh.data.technologies.push("fire");
 assert(fresh.buildVillagePlot("hearth_1"));
@@ -49,11 +49,11 @@ assert(fresh.canBuildPlot("council_1").ok,"The culture building is available bef
 assert(fresh.buildVillagePlot("council_1"),"Build the lodge that opens Culture without a circular civic prerequisite");
 assert.equal(Object.keys(fresh.data.village.plots).length,5);
 const reload=new GameState();
-assert.equal(reload.villageCapacity(),11,"Huts persist after reload");
+assert.equal(reload.villageCapacity(),13,"Huts persist after reload");
 assert.equal(reload.data.village.population,1,"new village population persists");
 assert.equal(Object.keys(reload.data.village.plots).length,5);
 reload.nextGeneration();
-assert.equal(reload.villageCapacity(),11,"Housing survives descendant succession");
+assert.equal(reload.villageCapacity(),13,"Housing survives descendant succession");
 assert.equal(Object.keys(reload.data.village.plots).length,5,"All village buildings survive succession");
 const previousSave={version:1,hero:{name:"Aren",age:30,appearance:person.founderAppearance()},shelter:true,
  resources:{wood:11,stone:10,food:3},skills:{},technologies:["fire"],civics:[],history:[]};
@@ -61,7 +61,7 @@ store.set("epoch.stoneage.v1",JSON.stringify(previousSave));
 const migrated=new GameState();
 assert.equal(migrated.data.village.plots.family_1,"family","Old built shelter migrates for free");
 assert.deepEqual({x:migrated.data.village.stockpile.x,z:migrated.data.village.stockpile.z},LEGACY_HOME,"Established villages inherit a free stockpile at the old camp");
-assert.equal(migrated.villageCapacity(),8);
+assert.equal(migrated.villageCapacity(),9);
 assert.equal(migrated.data.village.population,5,"older shelter saves retain their original villagers");
 assert.equal(migrated.data.resources.wood,11,"Existing resources preserved");
 assert.equal(migrated.data.worldSeed,STARTER_SEED,"Old saves use a stable forest seed");
@@ -74,4 +74,4 @@ assert(Number.isInteger(reset.data.worldSeed)&&reset.data.worldSeed>0,"New game 
 reset.save();
 const seedReloaded=new GameState();
 assert.equal(seedReloaded.data.worldSeed,reset.data.worldSeed,"World seed persists across page reloads");
-console.log("PASS Epoch village: five plots, 3-person housing, resource costs, prerequisites, legacy saves, local persistence, descendant inheritance");
+console.log("PASS Epoch village: five plots, 4-person housing, resource costs, prerequisites, legacy saves, local persistence, descendant inheritance");

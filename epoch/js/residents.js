@@ -2,8 +2,8 @@
  * Persisted village resident identities, home assignments and life events.
  * Relationships in Phase 3 are factual shared histories, not invented kinship.
  */
-import {BUILDINGS,VILLAGE_START_CAPACITY} from "./settlement.js?v=20261115council1";
-import {upgradedHutBeds} from "./village-development.js?v=20261114development1";
+import {BUILDINGS,VILLAGE_START_CAPACITY} from "./settlement.js?v=20261222homes";
+import {upgradedHutBeds} from "./village-development.js?v=20261222homes";
 import {validVillagerJob,VILLAGER_JOBS} from "./villager-jobs.js?v=20261114jobs2";
 import {normalizeCargo,normalizeHaulPosition,transferCargo} from "./villager-hauling.js?v=20261114haul1";
 import {normalizedEnergy,normalizedResting} from "./villager-routines.js?v=20261115life1";
@@ -84,56 +84,119 @@ export function housingUnits(village){
    x:building.x,z:building.z});
  }
  const residents=village?.residents||[];
- return homes.map(home=>({...home,occupied:residents.filter(r=>r.homeId===home.id).length}));
+ // A family's spare Hut beds stay reserved. Existing mixed homes remain
+ // valid on load, but cannot accept unrelated newcomers.
+ return homes.map(home=>{
+  const occupants=residents.filter(r=>r.homeId===home.id);
+  const reserved=home.id!==CAMP_HOME&&occupants.some(r=>r.householdId);
+  return {...home,occupied:occupants.length,reserved,
+   free:reserved?0:home.capacity-occupants.length};
+ });
 }
+
+export function refreshHeads(village){
+ const groups=new Map();
+ for(const p of village.residents){
+  if(!p.householdId)continue;
+  if(!groups.has(p.householdId))groups.set(p.householdId,[]);
+  groups.get(p.householdId).push(p);
+ }
+ for(const members of groups.values()){
+  const head=members.find(p=>p.headOfHousehold&&p.age>=18)||
+   members.reduce((a,b)=>a.age>=b.age?a:b);
+  for(const p of members)p.headOfHousehold=p===head;
+ }
+}
+
+function household(village,person){
+ return person.householdId?village.residents.filter(p=>p.householdId===person.householdId):[person];
+}
+
+export function canMoveHome(village,person,unit){
+ const group=household(village,person);
+ const moving=group.filter(p=>p.homeId!==unit.id).length;
+ if(!moving||unit.occupied+moving>unit.capacity)return false;
+ if(unit.id===CAMP_HOME)return true;
+ if(!person.householdId)return unit.free>0;
+ return !village.residents.some(p=>p.homeId===unit.id&&p.householdId!==person.householdId);
+}
+
+// Seeded tribes currently have at most one family. Try each empty Hut
+// before camp, leaving enough usable beds for every independent arrival.
+export function arrivalPlan(village,members){
+ const homes=housingUnits(village).sort((a,b)=>
+  Number(a.id===CAMP_HOME)-Number(b.id===CAMP_HOME)||a.capacity-b.capacity);
+ const family=members.filter(p=>p.householdId);
+ const singles=members.filter(p=>!p.householdId);
+ const choices=family.length?homes.filter(h=>h.free>=family.length&&
+  (h.id===CAMP_HOME||!h.occupied)):[null];
+ for(const target of choices){
+  const plan=new Map(family.map(p=>[p.id,target.id]));
+  let i=0;
+  for(const h of homes){
+   const free=h!==target?h.free:h.id===CAMP_HOME?h.free-family.length:0;
+   for(let bed=0;bed<free&&i<singles.length;bed++)plan.set(singles[i++].id,h.id);
+  }
+  if(i===singles.length)return plan;
+ }
+ return null;
+}
+
 export function normalizeHomes(village){
- // Keep valid saved assignments first, then put unassigned or displaced people
- // into an available household. Arrival order is stable through every reload.
- const units=housingUnits({...village,residents:[]}),available=new Map(units.map(u=>[u.id,u.capacity]));
+ refreshHeads(village);
+ const units=housingUnits({...village,residents:[]});
+ const remaining=new Map(units.map(h=>[h.id,h.capacity]));
  const waiting=[];
- for(const person of village.residents||[]){
-  if(person.homeId&&available.get(person.homeId)>0){
-   available.set(person.homeId,available.get(person.homeId)-1);
-  }else{person.homeId=null;waiting.push(person)}
+ for(const p of village.residents){
+  if(remaining.get(p.homeId)>0)remaining.set(p.homeId,remaining.get(p.homeId)-1);
+  else {p.homeId=null;waiting.push(p)}
  }
- // Assign *new* and previously unassigned villagers to real Huts first.
- // Already valid saved housing is retained, including intentionally chosen
- // camp assignments. No existing home is silently changed during a reload.
- const preferred=[...units.filter(u=>u.id!==CAMP_HOME),
-  ...units.filter(u=>u.id===CAMP_HOME)];
- for(const person of waiting){
-  const unit=preferred.find(u=>available.get(u.id)>0);
-  if(!unit)throw Error("Village capacity is smaller than its resident roster");
-  person.homeId=unit.id;available.set(unit.id,available.get(unit.id)-1);
+ // Repair only missing or invalid assignments. Preserve every valid
+ // legacy bed, including deliberately separated or mixed households.
+ for(const p of waiting){
+  if(p.homeId)continue;
+  const group=household(village,p).filter(r=>!r.homeId);
+  const homes=housingUnits(village);
+  const preferred=[...homes.slice(1),homes[0]];
+  const home=preferred.find(h=>h.capacity-h.occupied>=group.length&&
+   (h.id===CAMP_HOME||(!p.householdId?h.free>0:
+    !village.residents.some(r=>r.homeId===h.id&&r.householdId!==p.householdId))));
+  if(home)for(const r of group)r.homeId=home.id;
+  else {
+   const fallback=preferred.find(h=>h.occupied<h.capacity);
+   if(!fallback)throw Error("Village capacity is smaller than its resident roster");
+   p.homeId=fallback.id;
+  }
  }
 }
-/** A user-requested single-click transfer of camp residents to spare Hut beds.
- * Each assignment uses the regular per-resident move validation and history.
- * An explicit camp assignment is not changed automatically on save load.
- */
+
 export function houseCampResidents(village,year){
  if(!village?.stockpile||!Array.isArray(village.residents))return 0;
- const campers=village.residents.filter(r=>r.homeId===CAMP_HOME);
+ const campers=village.residents.filter(r=>r.homeId===CAMP_HOME)
+  .sort((a,b)=>Number(!!b.householdId)-Number(!!a.householdId));
  let moved=0;
- for(const resident of campers){
+ for(const p of campers){
+  if(p.homeId!==CAMP_HOME)continue;
+  const group=household(village,p);
   const unit=housingUnits(village).find(h=>h.id!==CAMP_HOME&&
-   h.occupied<h.capacity);
-  if(!unit)break;
-  if(moveResidentHome(village,resident.id,unit.id,year))moved++;
+   group.every(r=>r.homeId===CAMP_HOME||r.homeId===h.id)&&canMoveHome(village,p,h));
+  const count=group.filter(r=>r.homeId===CAMP_HOME).length;
+  if(unit&&moveResidentHome(village,p.id,unit.id,year))moved+=count;
  }
  return moved;
 }
+
 export function moveResidentHome(village,id,newHomeId,year){
- const resident=(village?.residents||[]).find(r=>r.id===id);
- if(!resident||resident.homeId===newHomeId)return false;
- const unit=housingUnits(village).find(u=>u.id===newHomeId);
- if(!unit||unit.occupied>=unit.capacity)return false;
- const old=resident.homeId;
- resident.homeId=newHomeId;
- const oldName=housingUnits(village).find(u=>u.id===old)?.label||"Communal camp";
- const note="Moved from "+oldName+" to "+unit.label+".";
- resident.memories.push({year:safeYear(year),text:note});
- resident.memories=resident.memories.slice(-16);
+ const person=village?.residents?.find(r=>r.id===id);
+ if(!person)return false;
+ const homes=housingUnits(village),unit=homes.find(h=>h.id===newHomeId);
+ if(!unit||!canMoveHome(village,person,unit))return false;
+ for(const r of household(village,person)){
+  if(r.homeId===unit.id)continue;
+  const old=homes.find(h=>h.id===r.homeId)?.label||"Communal camp";
+  r.homeId=unit.id;
+  r.memories=[...(r.memories||[]),{year:safeYear(year),text:"Moved from "+old+" to "+unit.label+"."}].slice(-16);
+ }
  return true;
 }
 export function assignResidentJob(village,id,job,year){
@@ -203,6 +266,7 @@ export function ageVillageResidents(village,years,year){
   }else living.push(person);
  }
  village.residents=living;
+ refreshHeads(village);
  village.deceased=normalizeDeceasedResidents([...(village.deceased||[]),...deceased]);
  return deceased;
 }

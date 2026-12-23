@@ -114,8 +114,15 @@ assert.equal(partner.partnerId,other.id);
 assert(game.residentProfile(partner.id).relationships.some(r=>
  r.id===other.id&&r.stage==="Partner"),"existing tribal partnership enters social graph");
 const partnerId=other.id;
+const household=game.data.village.residents.filter(p=>p.householdId);
+assert.equal(new Set(household.map(p=>p.homeId)).size,1);
+const newHead=household.find(p=>p.age>=18&&!p.headOfHousehold);
+assert(!game.appointHouseholdHead(household.find(p=>p.age<18).id));
+assert(game.appointHouseholdHead(newHead.id));
+assert.deepEqual(household.filter(p=>p.headOfHousehold),[newHead]);
 game.save();
 const restored=new GameState({slot:1});
+assert(restored.residentProfile(newHead.id).family.headOfHousehold);
 assert.deepEqual(restored.data.village.residents,game.data.village.residents,
  "all parent IDs and partnerships persist across save/load");
 assert.deepEqual(restored.tribeRecord(tribe.id),game.tribeRecord(tribe.id));

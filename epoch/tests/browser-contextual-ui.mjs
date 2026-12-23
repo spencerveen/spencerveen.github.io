@@ -12,7 +12,7 @@ const removed=Object.fromEntries(Array.from({length:9},(_,i)=>forestObjects(seed
 const fixture={version:1,worldSeed:seed,hero:{name:"Context Founder"},knowledge:40,culture:30,
  technologies:["fire"],civics:[],skills:{woodcutting:500},resourceNodes:removed,
  inventory:[{id:"wood",qty:12},{id:"wood",qty:8},{id:"stone",qty:1},{id:"berries",qty:1},{id:"vines",qty:2},null,null,null,null,null],
- village:{population:5,plots:{},stockpile:{x:0,z:8,items:{wood:120,stone:120,berries:60,vines:20}},buildings:[
+ village:{population:6,plots:{},stockpile:{x:0,z:8,items:{wood:120,stone:120,berries:60,vines:20}},buildings:[
   {id:"test_home",kind:"family",x:-10,z:4,turn:0},
   {id:"test_lore",kind:"lore",x:8,z:4,turn:1},
   {id:"test_council",kind:"council",x:-2,z:-10,turn:2},
@@ -54,7 +54,8 @@ try{
  await continueGame(page,{model:true});
  await page.waitForFunction(()=>!!window.epochDebug().ui,null,{timeout:10000});
  assert.equal((await page.evaluate(()=>window.epochDebug().ui)).panelOpen,false,"exploration begins without an open panel");
- assert.equal((await page.evaluate(()=>window.epochDebug())).villagerCount,4,"legacy village population of five still renders four residents beyond the player");
+ assert.equal((await page.evaluate(()=>window.epochDebug())).villagerCount,5,"legacy village population of six still renders five residents beyond the player");
+ assert(await page.locator("#objective-guide").isVisible(),"early goals remain after founding");
  assert.deepEqual(await page.locator("[data-tab]").evaluateAll(nodes=>nodes.map(n=>n.dataset.tab)),["pack","skills"],"only Inventory and Skills are global tabs");
 
  // The HUD must not steal mouse orbit, zoom or keyboard camera input.
@@ -196,7 +197,7 @@ try{
  await page.waitForFunction(()=>window.epochDebug().ui.context==="hut",null,{timeout:5000});
  const generation=await page.evaluate(()=>window.epochDebug().generation);
  assert((await page.locator("#panel").innerText()).includes("Who lives here?"),"Hut opens the household panel");
- assert((await page.locator("#panel").innerText()).includes("3 / 3"),"new arrivals use actual Hut beds before the open camp");
+ assert((await page.locator("#panel").innerText()).includes("4 / 4"),"new arrivals use actual Hut beds before the open camp");
  assert.equal(await page.locator('[data-action="next"],[data-action="confirm-next"]').count(),0,"a hut has no manual death or succession action");
  assert.equal(await page.evaluate(()=>window.epochDebug().generation),generation);
  await page.screenshot({animations:"disabled",path:path.join(output,"epoch-context-hut.png")});
@@ -216,7 +217,7 @@ try{
  await clickWorldObject(page,{buildingId:"test_home"});
  const household=await page.locator("#panel").innerText();
  assert(household.includes(residentName),"Hut lists its actual assigned villager");
- assert(household.includes("3 / 3"),"Hut occupancy reflects full beds after the exchange");
+ assert(household.includes("4 / 4"),"Hut occupancy reflects full beds after the exchange");
  assert(await page.locator('[data-action="view-resident"][data-id="'+firstResident+'"]').isVisible(),"household offers a resident profile");
  assert.equal(await page.locator('[data-action="next"],[data-action="confirm-next"]').count(),0);
  assert.equal(await page.evaluate(()=>window.epochDebug().generation),generation,"visiting homes cannot advance generations");
@@ -246,7 +247,7 @@ try{
 
  await clickWorldObject(page,{stockpile:true});
  await page.waitForFunction(()=>window.epochDebug().ui.context==="village",null,{timeout:5000});
- assert(await page.locator("#objective-guide").isHidden(),"finished village no longer displays the old chapter prompt");
+ assert(await page.locator("#objective-guide").isHidden(),"Tribal Community completes the early objectives");
  assert.equal(await page.locator("#survival-hud .survival-stat").count(),3,"only three survival bars remain");
  assert.equal(await page.locator('nav.section-tabs [data-section="people"]').count(),0,
   "People management is no longer at the stockpile");

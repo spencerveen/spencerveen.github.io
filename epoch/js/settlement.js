@@ -1,9 +1,9 @@
 import {LEGACY_HOME} from "./stockpile.js?v=20261114development1";
-import {upgradedHutBeds} from "./village-development.js?v=20261114development1";
+import {upgradedHutBeds} from "./village-development.js?v=20261222homes";
 // Stone Age building types and original plot coordinates kept solely to
 // migrate existing constructed villages. New construction uses free 2m grid.
 export const BUILDINGS={
- family:{name:"Hut",short:"Housing",description:"A home for up to three villagers. Click to see who lives here and their housing information.",cost:{wood:10,stone:6},requires:[],capacity:3},
+ family:{name:"Hut",short:"Housing",description:"A home for up to four villagers. Click to see who lives here and their housing information.",cost:{wood:10,stone:6},requires:[],capacity:4},
  hearth:{name:"Cooking Hearth",short:"Cooking",description:"A communal firepit with a roasting spit. Cook hunted meat and berries into nourishing meals.",cost:{wood:6,stone:5},requires:["fire"],capacity:0},
  lore:{name:"Toolmaker's Shelter",short:"Technology",description:"Your place of discovery. Click this shelter to open Technology and research your first advances.",cost:{wood:12,stone:8},requires:[],capacity:0},
  council:{name:"Council Lodge",short:"Leadership",description:"Your tribal council. Click it to assign jobs, organize housing, plan succession and preserve traditions across generations.",cost:{wood:14,stone:8},requires:[],capacity:0}

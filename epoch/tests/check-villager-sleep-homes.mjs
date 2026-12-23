@@ -29,12 +29,12 @@ assert.equal(sleepingAccommodation({work:{mode:"sleeping"},hutEntrance:p0}),"hut
 assert.equal(sleepingAccommodation({work:{mode:"sleeping"},hutEntrance:null}),"camp");
 assert.equal(sleepingAccommodation({work:{mode:"goingHome"},hutEntrance:p0}),"awake");
 const village={
- buildings:[hut],residents:legacyResidents(5)
+ buildings:[hut],residents:legacyResidents(6)
 };
 normalizeHomes(village);
 assert(village.residents.some(p=>p.homeId==="camp"));
 assert(village.residents.some(p=>p.homeId===hut.id));
-assert.equal(village.residents.filter(p=>p.homeId===hut.id).length,3,
+assert.equal(village.residents.filter(p=>p.homeId===hut.id).length,4,
  "new arrivals fill Hut beds before communal camp");
 assert.equal(village.residents.filter(p=>p.homeId==="camp").length,2);
 const explicitlyCamp=legacyResidents(1);
@@ -48,7 +48,7 @@ village.stockpile={x:0,z:8,items:{}};
 assert.equal(houseCampResidents(village,-11999),2,
  "Council bulk assignment fills the second Hut without creating residents");
 assert.equal(village.residents.filter(p=>p.homeId==="hut_b").length,2);
-assert.equal(village.residents.filter(p=>p.homeId===hut.id).length,3,
+assert.equal(village.residents.filter(p=>p.homeId===hut.id).length,4,
  "already assigned households are never disturbed");
 assert.equal(houseCampResidents(village,-11999),0,
  "a second action cannot move already housed villagers again");
