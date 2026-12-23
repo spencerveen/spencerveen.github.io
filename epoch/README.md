@@ -2,6 +2,8 @@
 
 **Status:** Playable Stone Age foundation / pre-alpha.
 
+**Diplomacy and conflict** · Meet an independent leader and complete aid requests. At 65 Trust you can form an alliance for annual Culture and trade. At 100 Trust peaceful recruitment still works. Armed adult leaders may declare war through Military options. Choose a move each round, watch stamina and retreat before your health runs out. War risks annual raids. Victory gives territorial control and timber tribute. A truce costs six stored berries.
+
 **Families and leadership** · Press Escape and open Family & lineage. Share three meals over time with an eligible adult, then marry with a Hut available. Choose when to start your family. NPC couples can have children autonomously. Keep one bed open and store four meals beyond the village population. A pregnancy takes nine months of active game time. Babies receive food at home. Parents caring for infants work 10 AM to 4 PM. Use a child’s profile to name them and designate a successor after age 18. Each resident’s traits and living conditions influence happiness and annual Culture. Working elders also teach the village.
 
 **Phase 7A.2C** adds [childhood and apprenticeships](./TRIBE_FAMILIES.md). Children play, teens practice with nearby adults, and trained villagers gather faster in their trade from age 18. Family camps age from discovery.

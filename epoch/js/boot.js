@@ -27,7 +27,7 @@ async function launch(options){
  let timer,game;
  try{
   game=await Promise.race([
-   import("./main.js?v=life1"),
+   import("./main.js?v=diplomacy1"),
    new Promise((_,reject)=>{timer=setTimeout(reject,20000)})
   ]);
  }catch(error){

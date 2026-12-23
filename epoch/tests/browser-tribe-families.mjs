@@ -1,3 +1,4 @@
+import {childVisualScale} from "../js/tribe-families.js";
 import assert from "node:assert/strict";
 import {launchBrowser,gameUrl,continueGame,clickWorldObject} from "./browser-helpers.mjs";
 import {tribeAtChunk,starterTribeChunk} from "../js/tribes.js";
@@ -41,7 +42,7 @@ try{
    familyVersion:camp.tribe.familyVersion,
    members:camp.tribe.members.map((m,i)=>({
     age:m.age,parents:m.parentIds||[],isChild:m.familyRole==="child",
-    rootHeight:camp.humans[i].root.scaling.y
+    rootHeight:camp.humans[i].root.scaling.y,adultHeight:camp.humans[i].appearance.height*1.18
    }))};
  },chosen.tribe.id);
  assert.equal(visible.familyVersion,1);
@@ -49,7 +50,8 @@ try{
  assert(visible.members.some(m=>m.isChild&&m.age<18));
  assert(visible.members.filter(m=>m.isChild).every(m=>m.parents.length>=1),
   "the rendered young characters have real saved family IDs");
- assert(visible.members.filter(m=>m.isChild).every(m=>m.rootHeight<1),
+ assert(visible.members.filter(m=>m.isChild).every(m=>m.rootHeight<m.adultHeight&&
+  Math.abs(m.rootHeight/m.adultHeight-childVisualScale(m.age))<1e-6),
   "child actors appear smaller than ordinary adult-sized models");
  await clickWorldObject(page,{tribeId:chosen.tribe.id});
  await page.evaluate(()=>{

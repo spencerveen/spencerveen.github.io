@@ -1,6 +1,7 @@
+import {embassyView,foreignAction} from "./diplomacy.js?v=life1";
 import {familyAction,familyBook,familyView} from "./families.js?v=life1";
 import {ageStage,learningSummary,youthActivity} from "./childhood.js?v=life1";
-import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=life1";
+import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=diplomacy1";
 import {COOKING_RECIPES} from "./cooking.js?v=20261114fish2";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {FOOD_EFFECTS} from "./survival.js?v=20261114fish1";
@@ -325,14 +326,14 @@ export class UI{
    '<div class="bar" role="progressbar" aria-label="Tribal trust" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+trust+
    '"><span style="width:'+trust+'%"></span></div>'+
    '<small>Helping the tribe earns trust. Three unique requests can establish a peaceful alliance.</small></div>'+
-   interaction+
+   interaction+embassyView(this.state,progress,esc)+
    (familyStats.families?
     '<div class="entry"><h3>Families in this tribe</h3><p>'+familyStats.children+
     ' child'+(familyStats.children===1?'':'ren')+
     ' with recorded parentage. These ties survive peaceful recruitment.</p></div>':
     '<p class="context-note">This camp has no documented parent-child household.</p>')+
    '<h3 class="section-heading">People of '+esc(tribe.name)+'</h3>'+members+
-   '<p class="context-note">Peaceful recruitment only. Invited villagers can be given jobs through Village → People.</p>'+
+   '<p class="context-note">Peaceful recruitment only. Assign jobs at the Council Lodge. Military control keeps the tribe in its territory.</p>'+
    '<button type="button" class="game-button alt" data-action="resume">Return to the wilderness</button>';
   this.showDialog("tribe",tribe.name,html);
   return true;
@@ -656,6 +657,15 @@ export class UI{
     this.toast("Home assignment saved.");
    }else this.toast("That home has no available bed.");
    return;
+  }
+  if(action.startsWith("foreign-")){
+   const tribe=this.tribeInReach();
+   if(!tribe)return;
+   const result=foreignAction(this.state,tribe.id,action.slice(8));
+   if(!result){this.toast("Check supplies, free storage, weapon and stamina.");return}
+   this.state.changed(result);
+   if(this.modal==="tribe")this.renderTribeEncounter(tribe);
+   this.toast(result);return;
   }
   if(action==="tribe-aid"||action==="tribe-invite"){
    const tribe=this.tribeInReach();

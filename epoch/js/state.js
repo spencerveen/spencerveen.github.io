@@ -1,3 +1,4 @@
+import {hostile,yearAbroad} from "./diplomacy.js?v=life1";
 import {leaderId,recordKin,yearlyFamilies,deliver} from "./families.js?v=life1";
 import {ageCamp,practiceTrade} from "./childhood.js?v=life1";
 import {founderAppearance,descendantAppearance,normalizeAppearance,randomAppearance} from "./characters.js?v=20261113m";
@@ -396,9 +397,9 @@ export class GameState{
  tribeProgress(id){
   const tribe=this.tribeDefinition(id),record=this.data.tribes[id];
   if(!tribe||!record?.discovered)return null;
-  const trust=tribeTrust(tribe,record),request=record.status==="active"?tribeAidRequest(tribe,record):null;
+  const trust=tribeTrust(tribe,record),request=record.status==="active"&&!hostile(this.data.village,id)?tribeAidRequest(tribe,record):null;
   return {tribe,record:{...record},trust,request,
-   ready:record.status==="active"&&trust>=TRIBE_TRUST_GOAL,
+   ready:record.status==="active"&&!hostile(this.data.village,id)&&trust>=TRIBE_TRUST_GOAL,
    space:this.villageHousing().reduce((n,h)=>n+h.free,0),
    plan:arrivalPlan(this.data.village,tribe.members)};
  }
@@ -1099,7 +1100,7 @@ export class GameState{
    const deceased=this.ageResidents(1);
    const householdEvents=advanceHouseholdRelationships(d.village,d.year);
    if(householdEvents.length)d.history.unshift(...householdEvents);
-   d.history.unshift(...yearlyFamilies(d));
+   d.history.unshift(...yearAbroad(d),...yearlyFamilies(d));
    const memorial=deceased.length?
     " "+deceased.map(p=>p.name).join(", ")+" died of old age.":"";
    d.hero.age++;

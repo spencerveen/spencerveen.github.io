@@ -1,7 +1,7 @@
-import {GameState} from "./state.js?v=life1";
+import {GameState} from "./state.js?v=diplomacy1";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {World} from "./world.js?v=life1";
-import {UI} from "./ui.js?v=life1";
+import {UI} from "./ui.js?v=diplomacy1";
 
 import {readSlot} from "./save-slots.js?v=20261113m";
 import {nearbySocialPairs} from "./relationships.js?v=life1";
