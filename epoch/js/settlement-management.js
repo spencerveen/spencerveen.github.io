@@ -1,3 +1,4 @@
+import {eraName} from "./civilization.js?v=ages1";
 import {ageStage,youthActivity,learningSummary} from "./childhood.js?v=life1";
 /**
  * Epoch — Civic management belongs to a constructed Council Lodge.
@@ -61,9 +62,10 @@ function overview(ui,lodge,stage){
  if(!employed&&roster.length)alerts.push('<li class="sm-alert">No residents have been assigned work. Use People & Jobs to assign villagers.</li>');
  const jobCounts=Object.entries(VILLAGER_JOBS).filter(([id])=>id!=="idle").map(([id,job])=>
   `<div class="sm-job-count"><span>${esc(job.name)}</span><strong>${roster.filter(p=>p.job===id).length}</strong></div>`).join("");
- return `<div class="sm-section-intro"><div><span class="sm-eyebrow">${esc(stage.era.toUpperCase())} · COUNCIL</span>
+ return `<div class="sm-section-intro"><div><span class="sm-eyebrow">${esc(eraName(v).toUpperCase())} · COUNCIL</span>
  <h3>Life in your tribe</h3><p>Organize villagers and carry your community into the next generation.</p></div>
  <span class="sm-shift">${shift==="night"?"Night rest":shift==="work"?"Workday":shift==="evening"?"Evening":"Morning"} · ${esc(state.clockInfo().label)}</span></div>
+ <button type="button" class="game-button" data-action="nation-open">Ages, metalworking &amp; trade</button>
  <div class="sm-kpis">
  ${kpi("Population",v.population+" / "+state.villageCapacity(),freeBeds+" available beds",freeBeds<=0?"warning":"")}
  ${kpi("Assigned workers",employed+" / "+roster.length,roster.length-employed+" unassigned")}
@@ -215,7 +217,7 @@ export function settlementManagementPage(ui,section="overview"){
  const v=ui.state.data.village;
  return `<div class="sm-layout"><nav class="sm-sidebar" aria-label="Council Lodge sections">
  <div class="sm-sidebar-heading"><strong>${esc(stage.name.toUpperCase())}</strong>
- <small>${esc(stage.era)} · Level ${structureLevel(lodge)}<br/>${v.population} villagers</small></div>
+ <small>${esc(eraName(v))} · Level ${structureLevel(lodge)}<br/>${v.population} villagers</small></div>
  ${MANAGEMENT_SECTIONS.map(id=>navSection(id,active)).join("")}
  <div class="sm-sidebar-bottom"><span>THE COUNCIL CONVENES</span>
  <strong>${esc(ui.state.clockInfo().label)}</strong><small>Time pauses while you organize your tribe.</small></div>

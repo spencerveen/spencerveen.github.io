@@ -1,8 +1,9 @@
+import {eraName} from "./civilization.js?v=ages1";
 import {weather} from "./fields.js?v=fields1";
-import {GameState} from "./state.js?v=fields1";
+import {GameState} from "./state.js?v=ages1";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
-import {World} from "./world.js?v=fields1";
-import {UI} from "./ui.js?v=fields1";
+import {World} from "./world.js?v=ages1";
+import {UI} from "./ui.js?v=ages1";
 
 import {readSlot} from "./save-slots.js?v=20261113m";
 import {nearbySocialPairs} from "./relationships.js?v=life1";
@@ -97,6 +98,7 @@ export async function startEpoch({slot,newGame=false,founder=null}){
    if(!clockHUD)return;
    const clock=state.clockInfo();
    const {season,sky}=weather(state.data);
+   document.getElementById("era").textContent=eraName(state.data.village).toUpperCase();
    clockHUD.dataset.weather=sky;
    document.getElementById("season").textContent=season+" · "+sky;
    document.getElementById("scene").dataset.weather=sky;

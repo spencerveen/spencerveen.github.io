@@ -1,5 +1,5 @@
 import {seasonChange} from "./fields.js?v=fields1";
-import {hostile,yearAbroad} from "./diplomacy.js?v=life1";
+import {hostile,yearAbroad} from "./diplomacy.js?v=ages1";
 import {leaderId,recordKin,yearlyFamilies,deliver} from "./families.js?v=life1";
 import {ageCamp,practiceTrade} from "./childhood.js?v=life1";
 import {founderAppearance,descendantAppearance,normalizeAppearance,randomAppearance} from "./characters.js?v=20261113m";

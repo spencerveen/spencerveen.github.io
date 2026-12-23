@@ -1,3 +1,4 @@
+import {runRoute} from "./civilization.js?v=ages1";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {payStockpile,stockpileSpace} from "./stockpile.js?v=20261114development1";
 import {seededRandom} from "./characters.js?v=20261113m";
@@ -70,7 +71,7 @@ export function yearAbroad(d){
   if(!record.discovered||record.status!=="active")continue;
   const n={...embassy(v,id)},name=n.name||"A neighboring tribe";
   if(n.relation==="War"){
-   const defense=troops(v)+(v.buildings.some(b=>b.kind==="council")?2:0);
+   const defense=troops(v)+(v.civilization?.bronze||0)+(v.buildings.some(b=>b.kind==="council")?2:0);
    const lost=Math.min(pile.items.berries||0,Math.max(0,4+n.rank-defense));
    pile.items.berries=(pile.items.berries||0)-lost;
    n.losses+=lost;
@@ -80,7 +81,11 @@ export function yearAbroad(d){
    pile.items.wood=(pile.items.wood||0)+tribute;
    events.push(name+" delivered "+tribute+" timber in tribute.");
   }else{
-   if(n.relation==="Ally")d.culture++;
+   if(n.relation==="Ally"){
+    d.culture++;
+    const delivery=runRoute(d,id,n);
+    if(delivery)events.push(name+" · "+delivery);
+   }
    if(n.rank<3&&seededRandom(d.year+":"+id)()<.22)n.rank++;
   }
   (v.nations??={})[id]=n;

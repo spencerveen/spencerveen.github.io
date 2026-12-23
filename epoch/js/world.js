@@ -5,7 +5,7 @@ import {BUILDINGS} from "./settlement.js?v=fields1";
 import {choosePlacement,placementCheck} from "./village-placement.js?v=fields1";
 import {stockpileValidation,nearStockpile,stockpileSpace,LEGACY_HOME,BUILD_GRID} from "./stockpile.js?v=20261114fish1";
 import {createStockpileWorld,syncStockpileWorld,showStockpilePreview} from "./stockpile-world.js?v=20261114development1";
-import {createVillageWorld,syncVillageWorld,showVillagePreview} from "./village-world.js?v=fields1";
+import {createVillageWorld,syncVillageWorld,showVillagePreview} from "./village-world.js?v=ages1";
 import {STARTER_SEED,terrainHeight,chunkCoord,chunkKey} from "./forest-generation.js?v=20261114view2";
 import {ForestChunks} from "./forest-chunks.js?v=20261115tribefamily1";
 import {findVillagerWork,JOB_SPEED,JOB_WORK_SECONDS} from "./villager-jobs.js?v=20261114jobs2";
@@ -1339,7 +1339,7 @@ export class World {
       if(resident)this.onStatus(resident.name,"Click to see this villager's story, connections and home.");
      }else{
       const kind=meta.buildingKind;
-      const destination={lore:"Technology",council:"Culture",family:"Housing",hearth:"Cooking Hearth"}[kind]||"Building";
+      const destination={lore:"Technology",council:"Culture",family:"Housing",hearth:"Cooking Hearth",farm:"Farmstead"}[kind]||"Building";
       this.onStatus(BUILDINGS[kind]?.name||"Village building","Click to open "+destination+".");
      }
     }

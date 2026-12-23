@@ -121,7 +121,7 @@ function createLabel(world,parent,title,subtitle,height){
 }
 export function createVillageWorld(world,onBuildingClick){
  const m={
-  leaves:mat(world,"berry leaves","#588844"),fruit:mat(world,"farm berries","#b93451"),
+  water:mat(world,"irrigation","#509ca9"),leaves:mat(world,"berry leaves","#588844"),fruit:mat(world,"farm berries","#b93451"),
   wood:mat(world,"village timber","#6e4d34"),mud:mat(world,"village clay walls","#897454"),
   thatch:mat(world,"village straw","#ae9664"),thatchDark:mat(world,"village council thatch","#837a57"),
   door:mat(world,"dark hut doorway","#302b21"),fur:mat(world,"village tribal hide","#bca583"),
@@ -207,6 +207,12 @@ function addVillageUpgradeDecor(world,root,kind){
   add("box","Upgraded hut sleeping alcove",[1.68,.64,0],[.85,1.13,1.48],m.mud);
   add("box","Upgraded hut thatch awning",[1.65,1.33,0],[1.27,.21,2.02],m.thatch);
   for(const z of [-.82,.82])add("cylinder","Hut awning post",[2.16,.73,z],[.14,1.45,.14],m.wood);
+ }else if(kind==="farm"){
+  for(const x of [-1.275,-.525]){
+   add("box","Upgraded irrigation channel",[x,.09,0],[.11,.08,3.6],m.water);
+  }
+  add("box","Reinforced cistern",[-.9,.12,-1.95],[2.27,.36,.35],m.stone);
+  add("box","Upgraded cistern water",[-.9,.31,-1.95],[2.1,.02,.23],m.water);
  }else if(kind==="hearth"){
   for(const a of [-1.03,-.51,0,.51,1.03]){
    add("box","Cooking hearth stone windbreak",

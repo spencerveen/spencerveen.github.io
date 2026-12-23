@@ -9,7 +9,8 @@ const structures=[
  {id:"building_1",kind:"family",x:10,z:8,turn:0,level:1},
  {id:"building_2",kind:"hearth",x:-10,z:8,turn:0,level:1},
  {id:"building_3",kind:"lore",x:0,z:19,turn:0,level:1},
- {id:"building_4",kind:"council",x:0,z:-8,turn:0,level:1}
+ {id:"building_4",kind:"council",x:0,z:-8,turn:0,level:1},
+ {id:"building_5",kind:"farm",x:12,z:18,turn:0,level:1}
 ];
 const browser=await launchBrowser();
 try{
@@ -21,8 +22,8 @@ try{
   localStorage.setItem("epoch.stoneage.slot.1",JSON.stringify({
    version:1,worldSeed:12000,year:-12000,calendarProgress:progress,
    hero:{name:"Village Founder",age:25},
-   technologies:["fire"],village:{
-    population:1,plots:{},nextBuildingNumber:5,buildings,residents:[],
+   technologies:["fire","tools","farming"],village:{
+    population:1,plots:{},nextBuildingNumber:6,buildings,residents:[],
     stockpile:{x:0,z:8,level:1,items:{
      wood:190,stone:180,vines:20,flint:5,animal_meat:8,berries:12
     }}
@@ -41,7 +42,7 @@ try{
  assert(original.settlement.buildings.every(b=>b.level===1));
  const openBuildings=page.locator('nav.section-tabs [data-action="village-section"][data-section="buildings"]');
  await openBuildings.click();
- assert.equal(await page.locator("[data-upgrade-id]").count(),5,
+ assert.equal(await page.locator("[data-upgrade-id]").count(),6,
   "stockpile and each built structure are independently upgradeable");
  const before=original.settlement.stockpile.items;
  for(const [id,kind] of [
@@ -49,7 +50,8 @@ try{
   ["building_1","family"],
   ["building_2","hearth"],
   ["building_3","lore"],
-  ["building_4","council"]
+  ["building_4","council"],
+  ["building_5","farm"]
  ]){
   const btn=page.locator('[data-action="upgrade-structure"][data-id="'+id+'"]');
   assert.equal(await btn.count(),1,id+" has an upgrade action");
@@ -119,5 +121,5 @@ try{
  assert(reloaded.settlement.buildings.every(b=>b.level===2));
  assert.deepEqual(reloaded.settlement.stockpile.items,advanced.settlement.stockpile.items);
  assert.deepEqual(errors,[],"upgrading buildings must not introduce runtime errors");
- console.log("PASS browser 6D: five functional upgrades, visible decorations, exact costs, cooking UI and persistent tiers");
+ console.log("PASS browser 6D: six functional upgrades, visible decorations, exact costs, cooking UI and persistent tiers");
 }finally{await browser.close()}
