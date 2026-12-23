@@ -1,19 +1,20 @@
-import {BUILDINGS} from "./settlement.js?v=20261222homes";
-import {VILLAGE_UPGRADES,structureLevel,stockpileLevel} from "./village-development.js?v=20261222homes";
+import {BUILDINGS} from "./settlement.js?v=fields1";
+import {VILLAGE_UPGRADES,structureLevel,stockpileLevel} from "./village-development.js?v=fields1";
 import {nearStockpile,VILLAGE_RADIUS,STOCKPILE_INTERACT_RANGE} from "./stockpile.js?v=20261114development1";
 import {STOCKPILE_ITEM_IDS,ITEMS,itemCapacity,toolMaxDurability,toolCondition} from "./inventory.js?v=20261114fish1";
 import {CRAFTING_PLANS} from "./equipment.js?v=20261114craft1";
-import {UNIQUE_BUILDINGS} from "./village-placement.js?v=20261114b";
+import {UNIQUE_BUILDINGS} from "./village-placement.js?v=fields1";
 import {VILLAGER_JOBS} from "./villager-jobs.js?v=20261114jobs2";
 import {cargoLabel} from "./villager-hauling.js?v=20261114haul1";
 import {villagerDayPhase,villagerActivityText,normalizedEnergy} from "./villager-routines.js?v=20261115life1";
 import {normalizedHunger,hungryStatus} from "./villager-nutrition.js?v=20261115food1";
 const esc=x=>String(x).replace(/[&<>"']/g,v=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[v]));
-const prereq=id=>({fire:"Control of Fire",tools:"Stone Toolmaking",community:"Tribal Community"}[id]||id);
+const prereq=id=>({farming:"Early Agriculture",fire:"Control of Fire",tools:"Stone Toolmaking",community:"Tribal Community"}[id]||id);
 const near=ui=>nearStockpile(ui.state.data.village.stockpile,ui.world.player.position.x,ui.world.player.position.z);
-const kindIcon={family:"⌂",hearth:"♨",lore:"✦",council:"❖"};
-const destination={family:"Housing",lore:"Technology",council:"Council Lodge",hearth:"Hearth"};
+const kindIcon={farm:"♧",family:"⌂",hearth:"♨",lore:"✦",council:"❖"};
+const destination={farm:"Farmstead",family:"Housing",lore:"Technology",council:"Council Lodge",hearth:"Hearth"};
 const purpose={
+ farm:"Sow berries, harvest in autumn and breed goats.",
  family:"A home for four villagers. Open it to see who lives here and check available beds.",
  lore:"Your place of discovery. Open it to research technologies for your people.",
  council:"Your tribal leadership hall. Click to assign jobs, manage housing, name a successor and develop traditions.",
@@ -198,7 +199,8 @@ function craftPanel(ui){
 function buildPanel(ui){
  const state=ui.state,village=state.data.village,items=village.stockpile.items;
  let html='<p class="context-note">Give each part of village life a place in the world. Select a blueprint, choose its location, and build using village storage.</p><div class="village-build-catalog">';
- for(const kind of ["lore","council","family","hearth"]){
+ for(const kind of ["lore","council","family","hearth","farm"]){
+  if(kind==="farm"&&!state.data.technologies.includes("farming"))continue;
   const definition=BUILDINGS[kind],existing=village.buildings.filter(b=>b.kind===kind);
   const already=UNIQUE_BUILDINGS.includes(kind)&&existing.length>0;
   const locked=definition.requires.filter(req=>!state.data.technologies.includes(req)&&!state.data.civics.includes(req));

@@ -2,11 +2,11 @@
  * Grid-snapped, individually placed Stone Age structures.
  * Saved structures are data, not predetermined buildable plot markers.
  */
-import {BUILDINGS,PLOTS} from "./settlement.js?v=20261115council1";
-import {structureLevel} from "./village-development.js?v=20261114development1";
+import {BUILDINGS,PLOTS} from "./settlement.js?v=fields1";
+import {structureLevel} from "./village-development.js?v=fields1";
 import {BUILD_GRID,VILLAGE_RADIUS,LEGACY_HOME,snapGrid} from "./stockpile.js?v=20261114y";
-export const BUILDING_RADIUS=Object.freeze({family:2.6,hearth:2.2,lore:2.5,council:3.3});
-export const UNIQUE_BUILDINGS=Object.freeze(["hearth","lore","council"]);
+export const BUILDING_RADIUS=Object.freeze({farm:3,family:2.6,hearth:2.2,lore:2.5,council:3.3});
+export const UNIQUE_BUILDINGS=Object.freeze(["hearth","lore","council","farm"]);
 export const normalizeTurn=n=>((Math.round(Number(n)||0)%4)+4)%4;
 export const footprint=kind=>BUILDING_RADIUS[kind]||2.6;
 export function normalizeBuildings(raw,plots={},home=null){

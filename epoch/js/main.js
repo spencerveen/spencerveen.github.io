@@ -1,7 +1,8 @@
-import {GameState} from "./state.js?v=diplomacy1";
+import {weather} from "./fields.js?v=fields1";
+import {GameState} from "./state.js?v=fields1";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
-import {World} from "./world.js?v=life1";
-import {UI} from "./ui.js?v=diplomacy1";
+import {World} from "./world.js?v=fields1";
+import {UI} from "./ui.js?v=fields1";
 
 import {readSlot} from "./save-slots.js?v=20261113m";
 import {nearbySocialPairs} from "./relationships.js?v=life1";
@@ -95,12 +96,16 @@ export async function startEpoch({slot,newGame=false,founder=null}){
   const syncClockHUD=()=>{
    if(!clockHUD)return;
    const clock=state.clockInfo();
+   const {season,sky}=weather(state.data);
+   clockHUD.dataset.weather=sky;
+   document.getElementById("season").textContent=season+" · "+sky;
+   document.getElementById("scene").dataset.weather=sky;
    const symbol=clock.phase==="night"?"☾":
     clock.phase==="sunrise"?"◑":clock.phase==="sunset"?"◐":"☀";
    clockHUD.dataset.phase=clock.phase;
    clockHUD.querySelector(".game-clock-icon").textContent=symbol;
    clockHUD.querySelector(".game-clock-time").textContent=clock.label;
-   clockHUD.setAttribute("aria-label",clock.label+", "+clock.phase+
+   clockHUD.setAttribute("aria-label",clock.label+", "+clock.phase+", "+season+", "+sky+
     ". One day and night cycle equals one in-game year.");
   };
   syncClockHUD();

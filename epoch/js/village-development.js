@@ -8,6 +8,7 @@
 export const DEVELOPMENT_MAX_LEVEL=2;
 export const STOCKPILE_EXPANSION=240;
 export const VILLAGE_UPGRADES=Object.freeze({
+ farm:Object.freeze({title:"Irrigated rows",kind:"farm",description:"Line the field with stone water channels.",benefit:"Prevent drought losses and gain 5 extra berries per harvest.",cost:Object.freeze({wood:6,stone:12,vines:2})}),
  stockpile:Object.freeze({
   title:"Raised Granary",kind:"stockpile",
   description:"Reinforce the stockpile with elevated platforms and baskets.",

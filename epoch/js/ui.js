@@ -1,21 +1,22 @@
+import {farmView,tend} from "./fields.js?v=fields1";
 import {embassyView,foreignAction} from "./diplomacy.js?v=life1";
 import {familyAction,familyBook,familyView} from "./families.js?v=life1";
 import {ageStage,learningSummary,youthActivity} from "./childhood.js?v=life1";
-import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=diplomacy1";
+import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=fields1";
 import {COOKING_RECIPES} from "./cooking.js?v=20261114fish2";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {FOOD_EFFECTS} from "./survival.js?v=20261114fish1";
 import {TRIBE_INTERACT_RANGE,TRIBE_TRUST_GOAL} from "./tribes.js?v=20261115tribefamily1";
 import {tribeFamilySummary,tribeFamilyDescription} from "./tribe-families.js?v=20261222youth";
-import {BUILDINGS} from "./settlement.js?v=20261222homes";
-import {villagePanel,selectVillageBuilding,openStockpile,handleVillageAction} from "./village-ui.js?v=20261222homes";
+import {BUILDINGS} from "./settlement.js?v=fields1";
+import {villagePanel,selectVillageBuilding,openStockpile,handleVillageAction} from "./village-ui.js?v=fields1";
 import {VILLAGER_JOBS} from "./villager-jobs.js?v=20261114jobs2";
 import {cargoLabel,cargoCount} from "./villager-hauling.js?v=20261114haul1";
 import {villagerDayPhase,villagerActivityText,normalizedEnergy} from "./villager-routines.js?v=20261115life1";
 import {normalizedHunger,hungryStatus,VILLAGER_FOOD_PRIORITY} from "./villager-nutrition.js?v=20261115food1";
 import {inventoryPanel,handlePackAction} from "./inventory-ui.js?v=20261114fish1";
 import {DEV_CHEATS} from "./dev-cheats.js?v=20261114devpanel1";
-import {structureLevel,hearthExtraServing} from "./village-development.js?v=20261222homes";
+import {structureLevel,hearthExtraServing} from "./village-development.js?v=fields1";
 import {settlementManagementPage,MANAGEMENT_SECTIONS} from "./settlement-management.js?v=life1";
 import {councilLodge,councilStage} from "./council-evolution.js?v=20261115council1";
 const $=id=>document.getElementById(id);
@@ -149,7 +150,7 @@ export class UI{
  contextBuilding(){return this.state.data.village.buildings.find(b=>b.id===this.sourceBuildingId)||null}
  canUseContext(tab){return this.panelOpen&&this.tab===tab&&contexts[this.contextBuilding()?.kind]===tab}
  selectBuilding(id){return selectVillageBuilding(this,id)}
- openBuildingPanel(id){const b=this.state.data.village.buildings.find(b=>b.id===id);if(!b||!contexts[b.kind])return false;this.selectedBuildingId=id;
+ openBuildingPanel(id){const b=this.state.data.village.buildings.find(b=>b.id===id);if(b?.kind==="farm"){this.showDialog("farm","Farmstead",farmView(this.state.data,esc));return true}if(!b||!contexts[b.kind])return false;this.selectedBuildingId=id;
   return b.kind==="council"?this.openSettlement("overview"):this.openPanel(contexts[b.kind],{buildingId:id});}
  openResident(id){
   const profile=this.state.residentProfile(id);
@@ -591,6 +592,12 @@ export class UI{
   if(this.state.data.survival.gameOver){
    if(action==="gameover-title"){this.state.save();window.location.reload()}
    return;
+  }
+  if(action.startsWith("field-")&&this.modal==="farm"){
+   const note=tend(this.state.data,action.slice(6));
+   if(note)this.state.changed(note);
+   this.showDialog("farm","Farmstead",farmView(this.state.data,esc));
+   this.toast(note||"Check stockpile supplies and space.");return;
   }
   if(action==="family-book"){
    this.showDialog("family","Family & lineage",familyBook(this.state.data,esc));return;

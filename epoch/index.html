@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b17"><title>Epoch | Dawn of the First Tribe</title>
-<link rel="stylesheet" href="./styles.css?v=20261115council1">
-<script type="module" src="./js/boot.js?v=diplomacy1"></script>
+<link rel="stylesheet" href="./styles.css?v=fields1">
+<script type="module" src="./js/boot.js?v=fields1"></script>
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="3D Stone Age world"></canvas><div class="vignette"></div>
 <header>
  <div class="branding"><a href="/ai-projects/" aria-label="Back to projects">← Projects</a><span class="monogram" aria-hidden="true">E</span><div><strong>EPOCH</strong><small>DAWN OF THE FIRST TRIBE</small></div></div>
- <div class="stats"><span>STONE AGE</span><span id="year">12,000 BCE</span><span id="generation">GEN I</span></div>
- <div id="game-clock" class="game-clock" role="timer" aria-label="7:00 AM, day. One day/night cycle equals one in-game year." title="1 day/night cycle = 1 in-game year (7m 12s real time)"><span class="game-clock-icon" aria-hidden="true">☀</span><span class="game-clock-time">7:00 AM</span></div>
+ <div class="stats"><span id="era">STONE AGE</span><span id="year">12,000 BCE</span><span id="generation">GEN I</span></div>
+ <div id="game-clock" class="game-clock" role="timer" aria-label="7:00 AM, day. One day/night cycle equals one in-game year." title="1 day/night cycle = 1 in-game year (7m 12s real time)"><span class="game-clock-icon" aria-hidden="true">☀</span><span><span class="game-clock-time">7:00 AM</span><small id="season"></small></span></div>
  <button id="toggle" type="button" aria-label="Open game menu" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false">☰</button>
 </header>
 <aside id="left" aria-label="Survival status">

@@ -806,3 +806,12 @@ body.village-established #left .survival-bar {height:7px}
  .hud-tools button .tool-icon {font-size:17px}
  .hud-tools button[data-open-settlement] .tool-label {font-size:10px}
 }
+#season {display:block;font-size:10px;line-height:1.3;letter-spacing:0;text-align:center;white-space:nowrap}
+#scene[data-weather="Rain"]{filter:brightness(.9) saturate(.88)}
+#scene[data-weather="Snow"],#scene[data-weather="Frost"]{filter:saturate(.72) brightness(1.09)}
+#scene[data-weather="Drought"]{filter:sepia(.2)}
+@media (prefers-reduced-motion:no-preference){
+ #scene[data-weather="Rain"]+.vignette::before,#scene[data-weather="Snow"]+.vignette::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 48%,#bedaff38 49%,transparent 51%) 0 0/59px 23px;animation:fall .45s linear infinite}
+ #scene[data-weather="Snow"]+.vignette::before{background:radial-gradient(circle at 18% 37%,#fff9 1px,transparent 2px) 0 0/83px 69px,radial-gradient(circle at 72% 82%,#fffb 1px,transparent 2px) 0 0/83px 69px;animation-duration:2.6s}
+ @keyframes fall{to{background-position:0 69px}}
+}

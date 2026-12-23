@@ -1,5 +1,5 @@
-import {BUILDINGS} from "./settlement.js?v=20261115council1";
-import {BUILDING_RADIUS,footprint} from "./village-placement.js?v=20261114development1";
+import {BUILDINGS} from "./settlement.js?v=fields1";
+import {BUILDING_RADIUS,footprint} from "./village-placement.js?v=fields1";
 import {BUILD_GRID,VILLAGE_RADIUS} from "./stockpile.js?v=20261114development1";
 // Low-poly architectural placeholders for the first settlement-building slice.
 // Each visual occupies a fixed build plot; meshes and interaction metadata are
@@ -121,6 +121,7 @@ function createLabel(world,parent,title,subtitle,height){
 }
 export function createVillageWorld(world,onBuildingClick){
  const m={
+  leaves:mat(world,"berry leaves","#588844"),fruit:mat(world,"farm berries","#b93451"),
   wood:mat(world,"village timber","#6e4d34"),mud:mat(world,"village clay walls","#897454"),
   thatch:mat(world,"village straw","#ae9664"),thatchDark:mat(world,"village council thatch","#837a57"),
   door:mat(world,"dark hut doorway","#302b21"),fur:mat(world,"village tribal hide","#bca583"),
@@ -144,6 +145,35 @@ export function createVillageWorld(world,onBuildingClick){
  previewRoot.setEnabled(false);
  world.villagePreview={root:previewRoot,outline,ghost};
 }
+function farmstead(world,root,m){
+ const box=(parent,pos,size,material)=>obj(world,"box","Farmstead",parent,pos,size,material);
+ const crops=root.crops=new B.TransformNode("Berry rows",world.scene);
+ crops.parent=root;
+ for(const x of [-1.65,-.9,-.15]){
+  box(root,[x,0,0],[.64,.26,3.6],m.mud);
+  for(const z of [-1.3,-.43,.43,1.3]){
+   obj(world,"sphere","Berry bush",crops,[x,.36,z],[.63,.65,.77],m.leaves);
+   obj(world,"sphere","Fruit",crops,[x+.14,.61,z],[.18,.16,.18],m.fruit);
+  }
+ }
+ for(const x of [.35,2]){
+  for(const z of [-1.8,0,1.8])pole(world,root,x,z,.92,m.wood,.07);
+  box(root,[x,.58,0],[.09,.12,3.6],m.wood);
+ }
+ for(const z of [-1.8,1.8])box(root,[1.17,.58,z],[1.7,.12,.09],m.wood);
+ root.herd=Array.from({length:6},(_,i)=>{
+  const g=new B.TransformNode("Goat",world.scene);g.parent=root;
+  g.position=V(.78+i%2*.76,0,Math.floor(i/2)*1.1-1.1);
+  g.rotation.y=i%2?Math.PI+.15:-.2;
+  box(g,[0,.42,0],[.34,.34,.61],m.fur);
+  box(g,[0,.65,.29],[.26,.26,.33],m.thatch);
+  for(const x of [-.1,.1]){
+   for(const z of [-.2,.2])box(g,[x,.17,z],[.08,.34,.08],m.wood);
+   box(g,[x,.83,.22],[.05,.2,.06],m.door).rotation.x=-.45;
+  }
+  return g;
+ });
+}
 function makeBuiltStructure(world,entry){
  const kind=entry.kind,definition=BUILDINGS[kind];
  const root=new B.TransformNode("Village "+definition.name+" "+entry.id,world.scene);
@@ -153,7 +183,8 @@ function makeBuiltStructure(world,entry){
  if(kind==="council")hut(world,root,world.villageMats,true);
  if(kind==="lore")techShelter(world,root,world.villageMats);
  if(kind==="hearth")cookingStation(world,root,world.villageMats);
- const labels={family:["Housing","Hut",3.35],council:["Culture","Council Lodge",3.65],lore:["Technology","Toolmaker's Shelter",3.65],hearth:["Cooking Hearth","Village fire",2.85]};
+ if(kind==="farm")farmstead(world,root,world.villageMats);
+ const labels={farm:["Farmstead","Fields and livestock",2.5],family:["Housing","Hut",3.35],council:["Culture","Council Lodge",3.65],lore:["Technology","Toolmaker's Shelter",3.65],hearth:["Cooking Hearth","Village fire",2.85]};
  const label=labels[kind];
  if(label)createLabel(world,root,...label);
  // Context labels exist only on constructed buildings.
@@ -280,6 +311,10 @@ export function syncVillageWorld(world,village){
  world.obstacles=world.obstacles.filter(o=>!o.buildingId&&!o.plotId);
  for(const item of world.villageBuildings.values()){
   const e=item.entry;
+  if(e.kind==="farm"){
+   item.root.crops.setEnabled(!!village.civilization?.growing);
+   item.root.herd.forEach((g,i)=>g.setEnabled(i<(village.civilization?.goats||0)));
+  }
   if(e.kind!=="hearth")
    world.obstacles.push({x:e.x,z:e.z,r:footprint(e.kind)-.25,buildingId:e.id});
  }

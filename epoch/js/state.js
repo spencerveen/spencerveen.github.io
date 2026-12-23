@@ -1,3 +1,4 @@
+import {seasonChange} from "./fields.js?v=fields1";
 import {hostile,yearAbroad} from "./diplomacy.js?v=life1";
 import {leaderId,recordKin,yearlyFamilies,deliver} from "./families.js?v=life1";
 import {ageCamp,practiceTrade} from "./childhood.js?v=life1";
@@ -6,8 +7,8 @@ import {SURVIVAL,freshSurvival,normalizeSurvival,maxStamina,spendStamina,effecti
 import {COOKING_RECIPES,COOKING_REACH,prepareCooking} from "./cooking.js?v=20261114development1";
 import {newDevCheats,validDevCheat} from "./dev-cheats.js?v=20261114devpanel1";
 import {LEGACY_KEY,saveSlotKey} from "./save-slots.js?v=20261113m";
-import {BUILDINGS,PLOT_BY_ID,plotAtHome,capacity,emptyVillage} from "./settlement.js?v=20261222homes";
-import {normalizeBuildings,placementCheck,UNIQUE_BUILDINGS} from "./village-placement.js?v=20261114development1";
+import {BUILDINGS,PLOT_BY_ID,plotAtHome,capacity,emptyVillage} from "./settlement.js?v=fields1";
+import {normalizeBuildings,placementCheck,UNIQUE_BUILDINGS} from "./village-placement.js?v=fields1";
 import {LEGACY_HOME,createStockpile,normalStockpile,stockpileCount,stockpileUsed,
  stockpileCapacity,STOCKPILE_CAPACITY,stockpileSpace,stockpileHas,payStockpile,nearStockpile,withinVillage,
  depositStockpile,depositAllStockpile,withdrawStockpile} from "./stockpile.js?v=20261114development1";
@@ -34,7 +35,7 @@ import {advanceVillagerHunger,consumeVillagerMeal,availableVillageMeals,
  normalizedHunger,VILLAGER_MEAL_AT,VILLAGER_CRITICAL_HUNGER} from "./villager-nutrition.js?v=20261115food1";
 import {VILLAGE_UPGRADES,DEVELOPMENT_MAX_LEVEL,structureLevel,stockpileLevel,upgradedBuilding,
  hearthExtraServing,workshopKnowledgeMultiplier,councilYearCulture}
- from "./village-development.js?v=20261222homes";
+ from "./village-development.js?v=fields1";
 export const SKILLS=[
   ["woodcutting","Woodcutting"],["mining","Mining"],["foraging","Foraging"],
   ["crafting","Crafting"],["cooking","Cooking"],["fishing","Fishing"],["construction","Construction"],["survival","Survival"]
@@ -42,7 +43,7 @@ export const SKILLS=[
 export const TECH={
  fire:{name:"Control of Fire",description:"Learn to start and tend fire. Unlocks construction of the village Cooking Hearth; no campfire is built automatically.",cost:{wood:4,stone:2,knowledge:3},needs:[]},
  tools:{name:"Stone Toolmaking",description:"Shape stone axes and flint-tipped spears.",cost:{wood:5,stone:6,knowledge:7},needs:["fire"]},
- farming:{name:"Early Agriculture",description:"Experiment with growing food and preparing permanent farmland. A preview of our next age.",cost:{food:10,stone:5,knowledge:18},needs:["tools"],culture:["community"]}
+ farming:{name:"Early Agriculture",description:"Build a Farmstead to sow berries and breed goats.",cost:{food:10,stone:5,knowledge:18},needs:["tools"],culture:["community"]}
 };
 // First discoveries and meaningful construction milestones generate Knowledge.
 export const KNOWLEDGE_REWARDS=Object.freeze({
@@ -935,7 +936,7 @@ export class GameState{
    return {ok:false,reason:"This village already has a "+blueprint.name+"."};
   for(const requirement of blueprint.requires){
    if(!this.data.technologies.includes(requirement)&&!this.data.civics.includes(requirement))
-    return {ok:false,reason:"Unlock "+(requirement==="fire"?"Control of Fire":requirement==="tools"?"Stone Toolmaking":"Tribal Community")+" first."};
+    return {ok:false,reason:"Unlock "+(requirement==="farming"?"Early Agriculture":requirement==="fire"?"Control of Fire":requirement==="tools"?"Stone Toolmaking":"Tribal Community")+" first."};
   }
   if(!stockpileHas(village.stockpile,blueprint.cost))
    return {ok:false,reason:"Deposit "+Object.entries(blueprint.cost).map(([id,n])=>n+" "+id).join(" and ")+" at your stockpile."};
@@ -966,7 +967,7 @@ export class GameState{
   if(!withinVillage(pile,site.x,site.z))return {ok:false,reason:"Outside village territory"};
   for(const requirement of building.requires){
    if(!this.data.technologies.includes(requirement)&&!this.data.civics.includes(requirement))
-    return {ok:false,reason:"Unlock "+(requirement==="fire"?"Control of Fire":requirement==="tools"?"Stone Toolmaking":"Tribal Community")+" first"};
+    return {ok:false,reason:"Unlock "+(requirement==="farming"?"Early Agriculture":requirement==="fire"?"Control of Fire":requirement==="tools"?"Stone Toolmaking":"Tribal Community")+" first"};
   }
   if(!stockpileHas(pile,building.cost))return {ok:false,reason:"Deposit the required materials at your village stockpile"};
   return {ok:true,reason:"Ready to construct"};
@@ -1073,7 +1074,12 @@ export class GameState{
    this.vitalSaveClock+=seconds;
    if(this.vitalSaveClock>=8){this.vitalSaveClock=0;this.save()}
   }
+  const previousSeasonTime=d.calendarProgress;
   d.calendarProgress+=seconds/REAL_SECONDS_PER_YEAR;
+  if(Math.floor(previousSeasonTime*4)!==Math.floor(d.calendarProgress*4)){
+   const report=seasonChange(d,previousSeasonTime);
+   if(report)this.changed(report);
+  }
   this.advanceVillageEnergy(seconds);
   if(d.calendarProgress<1&&d.village.residents.some(p=>Number.isFinite(p.bornAt)&&
     d.year+d.calendarProgress-p.bornAt+1e-8>=p.age+1)){
