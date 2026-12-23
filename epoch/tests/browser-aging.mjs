@@ -41,7 +41,7 @@ try{
  assert.equal(await page.locator("#food-effect,#ancestor-name,#ancestor-age,#settlement-status").count(),0,
   "HUD contains no name, village counts or food explanation");
  assert.equal(await page.locator("#survival-hud .survival-stat").count(),3);
- assert(await page.locator("#objective-guide").isHidden(),"the chapter prompt is gone for founded villages");
+ assert(await page.locator("#objective-guide").isVisible(),"the chapter prompt guides the founded village toward research");
  await page.locator('[data-action="resume"]').click();
  await clickWorldObject(page,{stockpile:true});
  await page.waitForFunction(()=>window.epochDebug().ui.context==="village",null,{timeout:8000});

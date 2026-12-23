@@ -27,7 +27,7 @@ assert(family.ok,"An ordinary Hut provides housing and household information");
 assert.equal(game.canPlaceVillageBuilding("hearth",4,4,0,world).ok,false,"The Hearth still requires Fire research");
 assert.equal(game.stockpileInfo().items.wood,24,"Interface buildings spend village wood");
 assert.equal(game.stockpileInfo().items.stone,14,"Interface buildings spend village stone");
-assert.equal(game.villageCapacity(),8);
+assert.equal(game.villageCapacity(),9);
 
 const ui={state:game,world,selectedSlot:null,selectedBuildingId:null,villageSection:"storage",render(){},toast(){}};
 const inventory=inventoryPanel(ui);

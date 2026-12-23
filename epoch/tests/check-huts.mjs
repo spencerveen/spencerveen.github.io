@@ -27,7 +27,7 @@ assert(html.includes("Hut 1"),"the panel displays the actual house label");
 assert(html.includes("Who lives here?"));
 assert(html.includes(state.data.village.residents[0].name),"Hut shows the resident actually assigned to it");
 assert(!html.includes(state.data.village.residents[1].name),"villagers living elsewhere are not incorrectly listed");
-assert(html.includes("1 / 3"),"vacancies reflect actual occupancy");
+assert(html.includes("1 / 4"),"vacancies reflect actual occupancy");
 assert(html.includes('data-action="view-resident"'),"residents have usable profile links");
 assert(!html.includes('data-action="next"'),"the Hut no longer offers manual succession");
 assert(!html.includes('data-action="confirm-next"'));

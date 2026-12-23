@@ -36,7 +36,7 @@ assert(first.ok,"build a Family Hut at chosen position");
 assert.equal(first.building.x,-10);
 assert.equal(first.building.z,4);
 assert.equal(first.building.turn,1);
-assert.equal(state.villageCapacity(),8);
+assert.equal(state.villageCapacity(),9);
 assert.equal(state.data.village.buildings.length,1);
 assert.equal(state.stockpileInfo().items.wood,60);
 assert.equal(state.stockpileInfo().items.stone,34);
@@ -44,7 +44,7 @@ assert.equal(placementCheck({village:state.data.village,world,kind:"family",x:-1
 const second=state.placeVillageBuilding("family",12,-10,2,world);
 assert(second.ok,"can add more homes anywhere clear in village radius");
 assert.notEqual(second.building.id,first.building.id,"each home has a distinct saved ID");
-assert.equal(state.villageCapacity(),11);
+assert.equal(state.villageCapacity(),13);
 assert.equal(state.data.village.buildings.length,2);
 assert(state.data.village.buildings.every(b=>b.x!==-8||b.z!==4),"no ghost starter plot is used");
 assert.equal(state.placeVillageBuilding("hearth",4,-4,0,world).ok,false,"must research Control of Fire");
@@ -58,10 +58,10 @@ assert.equal(state.stockpileInfo().items.stone,23);
 state.save();
 const reload=new GameState();
 assert.deepEqual(reload.data.village.buildings,state.data.village.buildings,"building coordinates survive reload");
-assert.equal(reload.villageCapacity(),11,"two Family Huts keep +6 capacity");
+assert.equal(reload.villageCapacity(),13,"two Family Huts keep +8 capacity");
 reload.nextGeneration();
 assert.deepEqual(reload.data.village.buildings,state.data.village.buildings,"descendants inherit same village layout");
-assert.equal(reload.villageCapacity(),11);
+assert.equal(reload.villageCapacity(),13);
 const legacy={
  version:1,hero:{name:"Legacy founder",age:30},
  village:{plots:{family_1:"family",hearth_1:"hearth"},population:5,
@@ -80,5 +80,5 @@ const beforeMigration=JSON.stringify(imported.data.village.buildings);
 imported.save();
 const again=new GameState();
 assert.equal(JSON.stringify(again.data.village.buildings),beforeMigration,"migration does not double-create old structures");
-assert.equal(again.villageCapacity(),8);
+assert.equal(again.villageCapacity(),9);
 console.log("PASS village free grid: no preset markers, 2m snap, arbitrary houses, unique hearth, costs, collisions, saves, inherited buildings and exact legacy migration");

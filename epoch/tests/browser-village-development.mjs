@@ -37,7 +37,7 @@ try{
  await clickWorldObject(page,{stockpile:true});
  const original=await page.evaluate(()=>window.epochDebug());
  assert.equal(original.settlement.stockpile.capacity,480);
- assert.equal(original.settlement.capacity,8);
+ assert.equal(original.settlement.capacity,9);
  assert(original.settlement.buildings.every(b=>b.level===1));
  const openBuildings=page.locator('nav.section-tabs [data-action="village-section"][data-section="buildings"]');
  await openBuildings.click();
@@ -75,7 +75,7 @@ try{
    assert(extra,"raised storage racks render but do not intercept clicks");
   }
   if(kind==="family")
-   assert.equal(after.settlement.capacity,10,
+   assert.equal(after.settlement.capacity,11,
     "an upgraded hut creates two actual resident spaces");
   if(kind!=="stockpile"){
    const built=await page.evaluate(id=>{
@@ -96,7 +96,7 @@ try{
  for(const [id,qty] of Object.entries(expected))
   assert.equal(advanced.settlement.stockpile.items[id]||0,qty,
    "each material is charged exactly once: "+id);
- assert.equal(advanced.settlement.capacity,10);
+ assert.equal(advanced.settlement.capacity,11);
  assert.equal(advanced.settlement.stockpile.capacity,720);
  assert(advanced.settlement.buildings.every(b=>b.level===2));
  const artifacts=path.join("epoch","tests","artifacts");
@@ -115,7 +115,7 @@ try{
  await continueGame(page);
  const reloaded=await page.evaluate(()=>window.epochDebug());
  assert.equal(reloaded.settlement.stockpile.capacity,720);
- assert.equal(reloaded.settlement.capacity,10);
+ assert.equal(reloaded.settlement.capacity,11);
  assert(reloaded.settlement.buildings.every(b=>b.level===2));
  assert.deepEqual(reloaded.settlement.stockpile.items,advanced.settlement.stockpile.items);
  assert.deepEqual(errors,[],"upgrading buildings must not introduce runtime errors");

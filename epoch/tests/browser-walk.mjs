@@ -96,7 +96,7 @@ try{
  const founding=await page.evaluate(()=>window.epochDebug().settlement);
  assert.equal(founding.stockpile.used,0,"stockpile starts with no materials");
  assert.equal(founding.population,1,"stockpile founding does not summon residents");
- assert(await page.locator("#objective-guide").isHidden(),"the introductory chapter prompt disappears when the village is founded");
+ assert(await page.locator("#objective-guide").isVisible(),"the chapter prompt stays visible after founding");
  assert.equal(await page.locator("#survival-hud .survival-stat").count(),3,"post-founding HUD only displays Health, Stamina and Hunger");
  assert.equal((await page.evaluate(()=>window.epochDebug())).villagerCount,0,"the founder remains alone after setting camp");
  assert.equal(founding.renderedBuildings,0,"founding stockpile creates no empty building rings");
@@ -198,7 +198,7 @@ try{
  assert.equal(settlement.buildings[0].turn,1,"building orientation persists");
  assert.equal(settlement.renderedBuildings,1,"only completed structure is rendered");
  assert.equal(settlement.gridVisible,false,"temporary grid hides after construction");
- assert.equal(settlement.capacity,8,"hut adds three population spaces");
+ assert.equal(settlement.capacity,9,"hut adds four population spaces");
  const afterBuild=await page.evaluate(()=>window.epochDebug());
  assert.equal(afterBuild.resources.wood,0,"builder does not spend carried wood");
  assert.equal(afterBuild.resources.stone,0,"builder does not spend carried stone");
