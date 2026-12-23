@@ -1,3 +1,4 @@
+import {ageStage,youthActivity,learningSummary} from "./childhood.js?v=20261222youth";
 /**
  * Epoch — Civic management belongs to a constructed Council Lodge.
  *
@@ -105,7 +106,7 @@ function people(ui){
  const rows=roster.map(p=>{
   const actor=ui.world.people.find(a=>a.id===p.id);
   const home=homes.find(h=>h.id===p.homeId);
-  const status=villagerActivityText(actor?.work?.mode||"idle",
+  const status=youthActivity(actor)||villagerActivityText(actor?.work?.mode||"idle",
    villagerDayPhase(state.clockInfo().hour),p.resting,actor?.work?.leisure?.kind||null);
   const energy=Math.round(normalizedEnergy(p.energy)),hunger=Math.round(normalizedHunger(p.hunger));
   const critical=managementNeedsAttention(p),chosen=state.data.successorId===p.id;
@@ -120,7 +121,8 @@ function people(ui){
    data-sm-worker="${p.job!=="idle"?"true":"false"}" data-sm-needs="${critical?"true":"false"}"
    ${match?"":"hidden"}>
    <div class="sm-person-head"><div><strong>${esc(p.name)}</strong>
-    <small>Age ${Number(p.age)||0}${p.age<18?" · Child":""} · ${esc(home?.label||"Communal camp")} · ${esc(status)}</small>
+    <small>Age ${Number(p.age)||0}${p.age<18?" · "+ageStage(p.age):""} · ${esc(home?.label||"Communal camp")} · ${esc(status)}</small>
+    ${learningSummary(p)?`<small>${esc(learningSummary(p))}</small>`:""}
     <small>${partner?"Partner of "+esc(partner.name)+" · ":""}${friendCount} friend${friendCount===1?"":"s"}</small></div>
     <span class="sm-pill ${chosen?"complete":critical?"attention":""}">${chosen?"Successor":critical?esc(hungryStatus(p.hunger)==="Fed"?"Needs rest":hungryStatus(p.hunger)):"Settler"}</span></div>
    <div class="sm-person-vitals">
@@ -201,7 +203,7 @@ function traditions(ui,lodge,stage){
  </section>
  <section class="sm-building"><div class="sm-building-head"><div><span class="sm-eyebrow">TRIBAL HISTORY</span>
  <h4>Remember those before us</h4></div></div>
- ${recent.length?recent.map(p=>`<p>${esc(p.name)} · ${esc(p.cause||"Remembered by the tribe")}</p>`).join(""):
+ ${recent.length?recent.map(p=>`<p>${esc(p.name)} · Age ${esc(p.age)} · ${esc(p.cause||"Remembered by the tribe")}</p>`).join(""):
  '<p>Your tribe’s story is still unfolding.</p>'}</section></div>
  <div class="sm-footer-actions"><span>Future ages can develop this Lodge into more advanced civic institutions while keeping the same people, traditions and saved building identity.</span></div>`;
 }

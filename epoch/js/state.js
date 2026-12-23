@@ -1,3 +1,4 @@
+import {ageCamp,practiceTrade} from "./childhood.js?v=20261222youth";
 import {founderAppearance,descendantAppearance,normalizeAppearance,randomAppearance} from "./characters.js?v=20261113m";
 import {SURVIVAL,freshSurvival,normalizeSurvival,maxStamina,spendStamina,effectiveStaminaCost,advanceVitals,consumeFood,FOOD_EFFECTS} from "./survival.js?v=20261115staminaregen2";
 import {COOKING_RECIPES,COOKING_REACH,prepareCooking} from "./cooking.js?v=20261114development1";
@@ -17,7 +18,7 @@ import {normalizeRelationships,advanceSocialRelationships,advanceHouseholdRelati
  residentRelationships,relationshipSummary,seedTribePartnerships} from "./relationships.js?v=20261115tribefamily1";
 import {arrivalPlan,refreshHeads,canMoveHome,legacyResidents,normalizeResidents,normalizeHomes,housingUnits,
  moveResidentHome,houseCampResidents,assignResidentJob,residentConnections,residentFamily,ageVillageResidents,normalizeDeceasedResidents,
- NATURAL_DEATH_AGE} from "./residents.js?v=20261222homes";
+ NATURAL_DEATH_AGE} from "./residents.js?v=20261222youth";
 import {ITEMS,INVENTORY_SLOTS,canonicalItem,emptyInventory,emptyUnpacked,normalizeInventory,
  normalizeUnpacked,migrateResources,addItems,removeItems,countItem,
  resourceTotals,occupiedSlots,unpackedCount,retrieveUnpacked,toolCondition,toolMaxDurability} from "./inventory.js?v=20261114fish1";
@@ -389,7 +390,7 @@ export class GameState{
   const record=this.data.tribes[id];
   const tribe=tribeAtChunk(this.data.worldSeed,Number(match[1]),Number(match[2]),
    !!record&&record.placementVersion!==2,record?.familyVersion??1);
-  return tribe?.id===id?tribe:null;
+  return tribe?.id===id?ageCamp(tribe,record,this.data.year):null;
  }
  tribeProgress(id){
   const tribe=this.tribeDefinition(id),record=this.data.tribes[id];
@@ -426,6 +427,7 @@ export class GameState{
    householdId:member.householdId||null,familyRole:member.familyRole||"individual",
    headOfHousehold:member.headOfHousehold===true,
    originTribeId:tribe.id,originTribeName:tribe.name,
+   practice:{},
    role:member.role==="leader"?"formerLeader":"resident",recruitment:"peaceful",
    joinedYear:this.data.year,homeId:progress.plan.get(member.id),job:"idle",energy:100,resting:false,hunger:100,lastMeal:null,cargo:{},haulPosition:null,
    memories:[{year:this.data.year,text:"Welcomed peacefully from "+tribe.name+"."}]
@@ -1111,6 +1113,7 @@ export class GameState{
   for(const villager of roster){
    const activity=this.getVillagerActivity(villager.id)||
     {mode:"idle",atHome:true,local:true,moving:false};
+   if(shift!=="night"&&practiceTrade(villager,roster,activity,seconds,this.data.year))changed=true;
    // Hunger and energy move together on the single authoritative clock.
    // The player's own hunger and inventory are never modified here.
    const before=normalizedHunger(villager.hunger);

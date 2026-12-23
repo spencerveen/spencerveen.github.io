@@ -66,16 +66,31 @@ Existing saves keep valid assignments. To reunite a split household, select
 an empty Hut from a member’s profile. If a head leaves, the oldest remaining
 member takes over. Run `node tests/check-households.mjs` to check these rules.
 
+## Phase 7A.2C · Childhood and apprenticeships
+
+The first discovery year anchors the ages of members in family-enabled camps.
+Opening a profile, reloading, and streaming a camp back into view use the same
+seed and year. Earlier camps without family data retain their original roster.
+Wilderness ages stop at 99 to keep the camp available for recruitment. Once
+recruited, normal village aging and mortality take over.
+
+Children under 13 run and play in the clearing. From 13 to 17, teens seek a
+nearby adult with an assigned job during free time. They prefer a parent when
+one is available. A mentor must be awake and within three meters for the
+lesson to count. Leaving the settlement stops progress. No goods are created
+by practice. Meals, exhaustion, and bedtime take priority.
+
+Each trade needs 30 seconds of supervised practice. At 18 a trained resident
+takes 15% less time at the matching gathering task. Travel, hauling, and
+production amounts are unchanged. Assign adult jobs through the Council or
+a profile. The Council roster shows progress, and each profile records
+completed lessons and coming of age.
+
+Run `node tests/check-childhood.mjs` to check aging, practice, and saves.
+
 ## Later milestones
 
-**7A.2C:** Wilderness-child aging, dedicated child/teen animations,
-play, learning, age-specific routines and supervised work.
-
-**7A.2D:** New births, fertility/food rules, expanded households, childcare,
-and living generations. No new child is born during 7A.2A.
-
-Currently discovered-but-unrecruited wilderness children do not advance
-their ages when the player returns decades later; that is a known 7A.2C task.
+**7A.2D** covers births, food requirements, expanded households and childcare.
 
 ## Checks
 

@@ -19,7 +19,9 @@ try{
  },{version:1,worldSeed:seed,hero:{name:"Tribe Explorer"},
   inventory:[{id:"berries",qty:12},{id:"wood",qty:12},{id:"stone",qty:12},null,null,null,null,null,null,null],
   village:{population:1,plots:{},
-   buildings:[{id:"test_family",kind:"family",x:-10,z:4,turn:0}],
+   buildings:[{id:"test_family",kind:"family",x:-10,z:4,turn:0},
+    {id:"second_hut",kind:"family",x:10,z:8,turn:0},
+    {id:"test_council",kind:"council",x:0,z:-8,turn:0}],
    stockpile:{x:0,z:8,items:{wood:0,stone:0,berries:0,vines:0}}},tribes:{}});
  await page.goto(gameUrl,{waitUntil:"domcontentloaded",timeout:45000});
  await continueGame(page,{model:true});
@@ -131,15 +133,15 @@ try{
   w.player.position.x=3;w.player.position.z=9;
   w.terrain.update(w.player.position.x,w.player.position.z);w.update(1/60);
  });
- await clickWorldObject(page,{stockpile:true});
- await page.waitForFunction(()=>window.epochDebug()?.ui?.context==="village"&&window.epochDebug()?.ui?.panelOpen,null,{timeout:9000});
- await page.locator('nav.section-tabs [data-action="village-section"][data-section="people"]').click();
- assert((await page.locator("#panel").innerText()).includes("Housing"),"the People section shows available homes");
- assert.equal(await page.locator('[data-action="view-resident"]').count(),tribe.population,"all recruits have selectable personal records");
+ await clickWorldObject(page,{buildingId:"test_council"});
+ await page.locator('.sm-sidebar [data-section="people"]').click();
+ assert.equal(await page.locator('[data-action="settlement-profile"]').count(),tribe.population,
+  "all recruits have selectable personal records");
  const residentId=afterJoin.settlement.residents[0].id;
  const residentName=afterJoin.settlement.residents[0].name;
- const hutId=afterJoin.settlement.buildings.find(b=>b.kind==="family").id;
- await page.locator('[data-action="view-resident"][data-id="'+residentId+'"]').click();
+ const hutId="second_hut";
+ assert(afterJoin.settlement.residents.every(p=>p.homeId==="test_family"));
+ await page.locator('[data-action="settlement-profile"][data-id="'+residentId+'"]').click();
  await page.locator("#modal:not(.hidden)").waitFor({timeout:9000});
  assert.equal(await page.locator("#dialog-title").innerText(),residentName);
  const profileText=await page.locator("#guide").innerText();
@@ -159,7 +161,7 @@ try{
  assert.notEqual(await page.locator("#dialog-title").innerText(),residentName,
   "a villager's relationship list links to another real individual");
  await page.locator("#close-modal").click();
- await page.locator("#close-panel").click();
+
  // Inspect the named person directly by clicking their actual Babylon scene mesh.
  await clickWorldObject(page,{residentId});
  await page.locator("#modal:not(.hidden)").waitFor({timeout:9000});
@@ -169,7 +171,7 @@ try{
  await page.reload({waitUntil:"domcontentloaded",timeout:45000});
  await continueGame(page);
  const afterHousingReload=await page.evaluate(()=>window.epochDebug());
- assert.equal(afterHousingReload.settlement.residents.find(r=>r.id===residentId).homeId,hutId,
+ assert(afterHousingReload.settlement.residents.every(r=>r.homeId===hutId),
   "assigned homes survive reopening the game");
  assert.equal(afterHousingReload.settlement.residents.find(r=>r.id===residentId).memories.length,2);
  assert.equal(afterHousingReload.settlement.people.find(r=>r.id===residentId).homeId,hutId,

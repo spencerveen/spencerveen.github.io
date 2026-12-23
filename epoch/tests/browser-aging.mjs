@@ -11,7 +11,7 @@ try{
   localStorage.setItem("epoch.stoneage.slot.1",JSON.stringify({
    version:1,worldSeed:12000,year:-12000,calendarProgress:.9995,generation:1,
    hero:{name:"Elder Mira",age:99},
-   village:{population:3,plots:{},buildings:[],deceased:[],
+   village:{population:3,plots:{},buildings:[{id:"test_council",kind:"council",x:0,z:-8,turn:0}],deceased:[],
     stockpile:{x:0,z:8,items:{wood:1,stone:0,berries:0,vines:0}},
     residents:[
      {id:"legacy:resident:0",name:"Tala",sex:"female",age:99,joinedYear:-12000,homeId:"camp"},
@@ -43,15 +43,13 @@ try{
  assert.equal(await page.locator("#survival-hud .survival-stat").count(),3);
  assert(await page.locator("#objective-guide").isVisible(),"the chapter prompt guides the founded village toward research");
  await page.locator('[data-action="resume"]').click();
- await clickWorldObject(page,{stockpile:true});
- await page.waitForFunction(()=>window.epochDebug().ui.context==="village",null,{timeout:8000});
- await page.locator('nav.section-tabs [data-section="people"]').click();
- const roster=await page.locator("#panel").innerText();
- assert(roster.includes("Bren")&&roster.includes("Age 51"),"founder name and age now appear in the People tab");
- assert(roster.includes("Remembered villagers (1)"),"deceased villagers have a memorial in People");
- await page.locator(".resident-memorial summary").click();
- assert((await page.locator(".resident-memorial").innerText()).includes("Tala"));
- assert((await page.locator(".resident-memorial").innerText()).includes("100"));
+ await clickWorldObject(page,{buildingId:"test_council"});
+ await page.locator('.sm-sidebar [data-section="people"]').click();
+ const roster=await page.locator(".sm-leader").innerText();
+ assert(roster.includes("Bren")&&roster.includes("Age 51"));
+ await page.locator('.sm-sidebar [data-section="traditions"]').click();
+ const memorial=await page.locator("#guide").innerText();
+ assert(memorial.includes("Tala")&&memorial.includes("Age 100")&&memorial.includes("old age"));
  await page.reload({waitUntil:"domcontentloaded",timeout:45000});
  await continueGame(page);
  const saved=await page.evaluate(()=>window.epochDebug());

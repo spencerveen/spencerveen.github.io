@@ -1,9 +1,10 @@
-import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=20261222homes";
+import {ageStage,learningSummary,youthActivity} from "./childhood.js?v=20261222youth";
+import {SKILLS,TECH,CIVICS,skillLevel} from "./state.js?v=20261222youth";
 import {COOKING_RECIPES} from "./cooking.js?v=20261114fish2";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
 import {FOOD_EFFECTS} from "./survival.js?v=20261114fish1";
 import {TRIBE_INTERACT_RANGE,TRIBE_TRUST_GOAL} from "./tribes.js?v=20261115tribefamily1";
-import {tribeFamilySummary,tribeFamilyDescription} from "./tribe-families.js?v=20261115tribefamily1";
+import {tribeFamilySummary,tribeFamilyDescription} from "./tribe-families.js?v=20261222youth";
 import {BUILDINGS} from "./settlement.js?v=20261222homes";
 import {villagePanel,selectVillageBuilding,openStockpile,handleVillageAction} from "./village-ui.js?v=20261222homes";
 import {VILLAGER_JOBS} from "./villager-jobs.js?v=20261114jobs2";
@@ -13,7 +14,7 @@ import {normalizedHunger,hungryStatus,VILLAGER_FOOD_PRIORITY} from "./villager-n
 import {inventoryPanel,handlePackAction} from "./inventory-ui.js?v=20261114fish1";
 import {DEV_CHEATS} from "./dev-cheats.js?v=20261114devpanel1";
 import {structureLevel,hearthExtraServing} from "./village-development.js?v=20261222homes";
-import {settlementManagementPage,MANAGEMENT_SECTIONS} from "./settlement-management.js?v=20261222homes";
+import {settlementManagementPage,MANAGEMENT_SECTIONS} from "./settlement-management.js?v=20261222youth";
 import {councilLodge,councilStage} from "./council-evolution.js?v=20261115council1";
 const $=id=>document.getElementById(id);
 const esc=value=>String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -162,10 +163,10 @@ export class UI{
   const origin=resident.originTribeName||"the original settlement";
   const arrival=resident.recruitment==="peaceful"?
    "Joined peacefully from "+esc(origin):"Resident of the original settlement";
-  const role=resident.age<18?"Child":resident.role==="formerLeader"?"Former tribal leader":"Villager";
+  const role=resident.age<18?ageStage(resident.age):resident.role==="formerLeader"?"Former tribal leader":"Villager";
   const selected=this.state.data.successorId===resident.id;
   const worker=this.world.people.find(p=>p.id===resident.id);
-  const workStatus=villagerActivityText(worker?.work?.mode||"idle",
+  const workStatus=youthActivity(worker)||villagerActivityText(worker?.work?.mode||"idle",
    villagerDayPhase(this.state.clockInfo().hour),resident.resting,
    worker?.work?.leisure?.kind||null);
   const energy=Math.round(normalizedEnergy(resident.energy));
@@ -211,9 +212,14 @@ export class UI{
    '<p><strong>Personal cargo:</strong> '+(load?esc(load)+' ('+cargoCount(resident.cargo)+' / 8)':"Empty (0 / 8)")+'</p>'+ 
    '<p><strong>Joined:</strong> '+year(resident.joinedYear)+'</p>'+
    '<p class="context-note">Villagers collect food from village storage when hungry. In free time they visit a constructed Cooking Hearth, gather near the communal clearing, or stroll around the settlement. Meals, work, fatigue, cargo deliveries and sleep always take priority.</p></div>'+  
+   (resident.age<18||learningSummary(resident)?
+    '<h3 class="section-heading">'+(resident.age<13?'Growing up':'Apprenticeship')+'</h3>'+
+    '<div class="entry">'+(resident.age<13?'<p>Plays near the village during free time. Training starts at 13.</p>':
+     resident.age<18?'<p>Teens practice near assigned workers, preferring a parent. Each trade takes 30 seconds of practice. At 18, training cuts gathering time by 15% in that job.</p>':'')+
+    (learningSummary(resident)?'<p>'+esc(learningSummary(resident))+'</p>':'')+'</div>':'')+
    '<h3 class="section-heading">Work assignment</h3>'+
    '<p class="context-note">'+(resident.age<18?
-    'Children cannot take adult professions until they reach age 18. Their current work status remains Unassigned.':
+    'Village jobs unlock at age 18.':
     'Choose a Stone Age profession. Unassigned villagers remain at home.')+'</p>'+
    '<div class="resident-job-options">'+Object.entries(VILLAGER_JOBS).map(([id,job])=>
     '<button type="button" data-action="resident-job" data-id="'+esc(resident.id)+
@@ -269,12 +275,13 @@ export class UI{
  renderTribeEncounter(tribe){
   const progress=this.state.tribeProgress(tribe.id);
   if(!progress||progress.record.status!=="active")return false;
+  tribe=progress.tribe;
   const leader=tribe.members.find(m=>m.role==="leader")||tribe.members[0];
   const familyStats=tribeFamilySummary(tribe);
   const members=tribe.members.map(member=>{
    const kin=tribeFamilyDescription(member,tribe);
    return '<div class="timeline"><b>'+esc(member.name)+'</b><span>'+
-    esc(member.role==="leader"?"Tribal leader":member.age<18?"Child":"Tribesperson")+
+    esc(member.role==="leader"?"Tribal leader":member.age<18?ageStage(member.age):"Tribesperson")+
     ' · Age '+member.age+(kin&&kin!=="Tribesperson"?' · '+esc(kin):'')+'</span></div>';
   }).join("");
   const disposition=tribe.disposition[0].toUpperCase()+tribe.disposition.slice(1);

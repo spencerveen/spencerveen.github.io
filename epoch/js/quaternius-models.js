@@ -3,7 +3,7 @@
 // synthesized here. Current procedural and sculpted versions are fallback only.
 import {normalizeAppearance,HAIR_COLORS,SKIN_TONES} from "./characters.js?v=20261113j";
 import {createModelHuman as createBackupHuman} from "./character-models.js?v=20261113j";
-import {loadLocomotion,createLocomotionPlayer} from "./locomotion.js?v=20261114swimanim1";
+import {loadLocomotion,createLocomotionPlayer} from "./locomotion.js?v=20261222youth";
 
 const B=globalThis.BABYLON;
 const containers=new WeakMap();
@@ -69,7 +69,7 @@ export function createQuaterniusHuman(scene,appearance,parent=null,name="human")
     beardAttached:!!beard && beard.rootNodes.every(node=>node.parent===headNode)
    };
   },
-  animate(time,moving=false,running=false,waterMode="land",fastSwim=false){
+  animate(time,moving=false,running=false,waterMode="land",fastSwim=false,activity=null){
    if(destroyed)return;
    if(backup){backup.animate(time,moving);return;}
    if(!model)return;
@@ -78,7 +78,7 @@ export function createQuaterniusHuman(scene,appearance,parent=null,name="human")
    const mode=waterMode==="swimming"?"swim":
     waterMode==="floating"||waterMode==="exhausted"?"float":
     moving?(running?"run":"walk"):"idle";
-   locomotion?.update(time,mode,mode==="swim"&&fastSwim?1.4:1);
+   locomotion?.update(time,mode,mode==="swim"&&fastSwim?1.4:1,activity);
   },
   dispose(){
    destroyed=true;

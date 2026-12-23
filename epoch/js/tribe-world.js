@@ -1,9 +1,10 @@
+import {ageCamp} from "./childhood.js?v=20261222youth";
 /**
  * Small, streamed Stone Age camps for the procedural tribes in tribes.js.
  * Visual roots and skinned characters are disposed when their chunk unloads.
  */
 import {TRIBE_CLEARING_RADIUS} from "./tribes.js?v=20261115tribefamily1";
-import {childVisualScale} from "./tribe-families.js?v=20261115tribefamily1";
+import {childVisualScale} from "./tribe-families.js?v=20261222youth";
 const B=globalThis.BABYLON;
 const V=(x,y,z)=>new B.Vector3(x,y,z);
 
@@ -83,6 +84,8 @@ export function createTribeWorld(world,createHuman){
  };
  world.spawnTribeCamp=function(tribe,chunk){
   if(!tribe||this.tribeCamps.has(chunk))return null;
+  const original=tribe;
+  tribe=ageCamp(original,this.getTribeRecord(tribe.id),this.currentYear());
   const root=new B.TransformNode("Independent tribe: "+tribe.name,this.scene);
   root.position=V(tribe.x,this.groundY(tribe.x,tribe.z),tribe.z);
   const floor=add(this,"Tribal clearing","cylinder",root,[0,.06,0],
@@ -115,9 +118,19 @@ export function createTribeWorld(world,createHuman){
    });
    return human;
   });
-  const camp={tribe,root,humans,chunk,leader:tribe.members[0]};
+  const camp={tribe,root,humans,chunk,leader:tribe.members[0],original,year:this.currentYear()};
   this.tribeCamps.set(chunk,camp);
   return camp;
+ };
+ world.refreshCampAges=function(camp){
+  const year=this.currentYear();
+  if(camp.year===year)return;
+  const aged=ageCamp(camp.original,this.getTribeRecord(camp.tribe.id),year);
+  camp.humans.forEach((human,i)=>{
+   const previous=childVisualScale(camp.tribe.members[i].age);
+   human.root.scaling.scaleInPlace(childVisualScale(aged.members[i].age)/previous);
+  });
+  camp.tribe=aged;camp.leader=aged.members[0];camp.year=year;
  };
  world.removeTribeCamp=function(chunk){
   const camp=this.tribeCamps.get(chunk);

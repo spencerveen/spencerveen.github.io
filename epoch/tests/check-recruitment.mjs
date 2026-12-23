@@ -64,9 +64,16 @@ assert.deepEqual(reloaded.data.village.residents,g.data.village.residents,"roste
 assert.deepEqual(reloaded.tribeRecord(tribe.id),g.tribeRecord(tribe.id));
 assert.equal(reloaded.inviteTribe(tribe.id),false,"reloading never duplicates recruits");
 reloaded.nextGeneration();
-assert.deepEqual(reloaded.data.village.residents.map(({age,...rest})=>rest),
- g.data.village.residents.map(({age,...rest})=>rest),
+assert.deepEqual(reloaded.data.village.residents.map(({age,memories,...rest})=>rest),
+ g.data.village.residents.map(({age,memories,...rest})=>rest),
  "recruits keep their names, IDs, origins and homes through succession");
+for(const [i,resident] of reloaded.data.village.residents.entries()){
+ const old=g.data.village.residents[i];
+ const milestones=[13,18].filter(age=>old.age<age&&resident.age>=age);
+ assert.deepEqual(resident.memories.slice(0,old.memories.length),old.memories);
+ assert.deepEqual(resident.memories.slice(old.memories.length).map(m=>m.year),
+  milestones.map(age=>g.data.year+age-old.age));
+}
 assert(reloaded.data.village.residents.every((person,i)=>person.age===g.data.village.residents[i].age+24),
  "the old 24-year succession skip ages every existing resident too");
 assert.equal(reloaded.data.village.population,g.data.village.population);

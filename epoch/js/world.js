@@ -1,5 +1,6 @@
+import {chooseMentor,learnedBonus} from "./childhood.js?v=20261222youth";
 import {founderAppearance,randomAppearance,normalizeAppearance} from "./characters.js?v=20261113k";
-import {createQuaterniusHuman} from "./quaternius-models.js?v=20261114swimanim1";
+import {createQuaterniusHuman} from "./quaternius-models.js?v=20261222youth";
 import {BUILDINGS} from "./settlement.js?v=20261115council1";
 import {choosePlacement,placementCheck} from "./village-placement.js?v=20261114development1";
 import {stockpileValidation,nearStockpile,stockpileSpace,LEGACY_HOME,BUILD_GRID} from "./stockpile.js?v=20261114fish1";
@@ -15,12 +16,12 @@ import {REAL_SECONDS_PER_YEAR,hourAtProgress} from "./game-clock.js?v=20261115du
 import {villagerDayPhase,villagerCanBeginWork,VILLAGER_EXHAUSTED_AT} from "./villager-routines.js?v=20261115life1";
 import {availableVillageMeals,VILLAGER_MEAL_AT,VILLAGER_CRITICAL_HUNGER} from "./villager-nutrition.js?v=20261115food1";
 import {villagerMaySocialize,villagerLeisureChoice,villageGatherCenter,isLeisureMode,VILLAGE_GATHER_RADIUS,VILLAGE_WANDER_RADIUS} from "./village-life.js?v=20261115life1";
-import {workerGatherDurationMultiplier} from "./village-development.js?v=20261114development1";
+import {upgradedHutBeds,workerGatherDurationMultiplier} from "./village-development.js?v=20261114development1";
 import {hutDoorApproach,villagerBedtimeTarget,HUT_DOOR_REACH} from "./villager-sleep-homes.js?v=20261115sleepindoors1";
 import {SWIM,isSwimmingDepth,swimCost} from "./swimming.js?v=20261114watershed3";
-import {createTribeWorld} from "./tribe-world.js?v=20261115tribefamily1";
+import {createTribeWorld} from "./tribe-world.js?v=20261222youth";
 import {TRIBE_DISCOVERY_RANGE,TRIBE_INTERACT_RANGE,tribeCampIsActive} from "./tribes.js?v=20261115tribefamily1";
-import {childVisualScale} from "./tribe-families.js?v=20261115tribefamily1";
+import {childVisualScale} from "./tribe-families.js?v=20261222youth";
 import {WILDLIFE,animalMotion,WILDLIFE_ATTACK_COOLDOWN,
  BOAR_ATTACK_COOLDOWN,HUNT_DISTANCE_BUFFER} from "./hunting.js?v=20261114hunt1";
 import {FISH_SPEAR_REACH} from "./fishing.js?v=20261114fish1";
@@ -46,6 +47,7 @@ export class World {
   this.spendSprint=tribeHandlers.spendSprint||(()=>true);
   this.spendSwim=tribeHandlers.spendSwim||tribeHandlers.spendSprint||(()=>true);
   this.getVitals=tribeHandlers.getVitals||(()=>({health:100,gameOver:false}));
+  this.currentYear=tribeHandlers.currentYear||(()=>null);
   this.getTribeRecord=tribeHandlers.getRecord||(()=>null);
   this.getTribeHome=tribeHandlers.getHome||(()=>null);
   // Migration snapshots, not current player construction, keep legacy saves
@@ -347,6 +349,10 @@ export class World {
       if(mesh.isPickable)mesh.metadata={...(mesh.metadata||{}),residentId:resident.id};
     }).catch(error=>console.warn("Villager model could not load",error));
    }
+   if(person.age!==resident.age&&isLeisureMode(person.work?.mode))
+    this.endVillagerLeisure(person,1);
+   person.age=resident.age;
+   person.practice=resident.practice;
    person.homeId=resident.homeId;
    person.job=resident.job||"idle";
    person.cargo=normalizeCargo(resident.cargo);
@@ -365,7 +371,7 @@ export class World {
    let x,z;
    const hut=huts.get(home);
    if(hut){
-    const angle=index*Math.PI*2/3+.45;
+    const angle=index*Math.PI*2/upgradedHutBeds(hut)+.45;
     x=hut.x+Math.cos(angle)*3.5;z=hut.z+Math.sin(angle)*3.5;
    }else{
     const offsets=[[-5,7],[-10,-5],[6,10],[13,-5]];
@@ -443,7 +449,7 @@ export class World {
   if(len<.4){
    work.route.shift();work.moving=false;return false;
   }
-  const heading=Math.atan2(dx,dz),step=Math.min(JOB_SPEED*dt,len);
+  const heading=Math.atan2(dx,dz),step=Math.min(JOB_SPEED*(work.leisure?.kind==="play"?1.35:1)*dt,len);
   const candidates=[0,.31,-.31,.65,-.65,1.05,-1.05];
   let advanced=false;
   for(const offset of candidates){
@@ -495,7 +501,27 @@ export class World {
   const session=(shift==="morning"?1:shift==="evening"?3:2)+
    (work.leisureVisit++%8)*7;
   const choice=villagerLeisureChoice(person.id,session,hasHearth);
-  const spot=this.findVillagerLeisureSpot(person,choice);
+  // Give apprentices time to approach an off-duty teacher. Work, hunger
+  // and sleep can still interrupt the lesson through the normal schedule.
+  if(person.age>=18&&person.job!=="idle"&&shift!=="work"){
+   const pupil=this.people.find(p=>p.work?.leisure?.mentorId===person.id);
+   if(pupil){
+    person.human.root.rotation.y=Math.atan2(pupil.x-person.x,pupil.z-person.z);
+    return false;
+   }
+   if(!work.offeredLesson&&this.people.some(p=>
+      chooseMentor(p,[person],this.currentVillage.stockpile)===person)){
+    work.offeredLesson=true;work.retry=3;return false;
+   }
+  }
+  work.offeredLesson=false;
+  const mentor=chooseMentor(person,this.people,this.currentVillage.stockpile);
+  if(mentor){
+   choice.kind="practice";choice.mentorId=mentor.id;choice.duration=10;
+  }else if(person.age<13){
+   choice.kind="play";choice.duration=5;choice.pause=3;
+  }
+  const spot=mentor?{x:mentor.x,z:mentor.z,center:mentor}:this.findVillagerLeisureSpot(person,choice);
   if(!spot){work.retry=9;return false}
   work.mode="socialWalk";work.task=null;work.dropoff=null;
   work.leisure={...choice,spot,center:spot.center,visited:0};
@@ -511,8 +537,17 @@ export class World {
  updateVillagerLeisure(person,dt){
   const work=person.work,leisure=work.leisure;
   if(!leisure){this.endVillagerLeisure(person,9);return}
+  const lesson=leisure.kind==="practice";
+  if(lesson){
+   const teacher=this.people.find(p=>p.id===leisure.mentorId);
+   if(!teacher||teacher.hiddenForSleep||teacher.work?.moving||teacher.job==="idle"||
+      !["offDuty","working","socializing","wandering","idle"].includes(teacher.work?.mode)||
+      Math.hypot(teacher.x-leisure.spot.x,teacher.z-leisure.spot.z)>1){
+    this.endVillagerLeisure(person,2);return;
+   }
+  }
   if(work.mode==="socialWalk"){
-   if(this.moveVillager(person,leisure.spot,dt,.9)){
+   if(this.moveVillager(person,leisure.spot,dt,lesson?1.9:.9)){
     work.mode=leisure.kind==="wander"?"wandering":"socializing";
     work.timer=leisure.kind==="wander"?2:leisure.duration;
     work.route=null;work.routeGoal=null;
@@ -525,7 +560,7 @@ export class World {
    // Face the nearest friend at the gathering, or face the hearth/clearing.
    const friend=this.people.find(p=>p!==person&&p.work?.mode==="socializing"&&
     Math.hypot(p.x-person.x,p.z-person.z)<6);
-   const target=friend||leisure.center;
+   const target=lesson?leisure.center:friend||leisure.center;
    const dx=target.x-person.x,dz=target.z-person.z;
    if(Math.hypot(dx,dz)>.2)person.human.root.rotation.y=Math.atan2(dx,dz);
    work.timer-=dt;
@@ -674,7 +709,7 @@ export class World {
      task.x=animal.node.position.x;task.z=animal.node.position.z;
     }
     if(this.moveVillager(person,task,dt,task.kind==="fish"?.55:2.1)){
-     work.mode="working";work.timer=(JOB_WORK_SECONDS[person.job]||4)*workerGatherDurationMultiplier(this.currentVillage);
+     work.mode="working";work.timer=(JOB_WORK_SECONDS[person.job]||4)*workerGatherDurationMultiplier(this.currentVillage)*(1-learnedBonus(person,person.job));
      work.route=null;work.routeGoal=null;
     }
    }else if(work.mode==="working"){
@@ -995,6 +1030,7 @@ export class World {
   this.syncVillagers(village);
   // A newly founded village cannot occupy the same clearing as a tribe.
   for(const camp of [...this.tribeCamps.values()]){
+   this.refreshCampAges(camp);
    if(!this.isTribeSiteActive(camp.tribe)){
     this.removeTribeCamp(camp.chunk);
     if(this.getTribeRecord(camp.tribe.id)?.status==="relocated")
@@ -1612,7 +1648,10 @@ export class World {
   c.target.copyFrom(B.Vector3.Lerp(c.target,aim,Math.min(1,dt*6)));
   const t=performance.now()/1000;
   this.people.forEach(person=>{
-   if(!person.hiddenForSleep)person.human.animate(t+person.phase,!!person.work?.moving);
+   if(person.hiddenForSleep)return;
+   const moving=!!person.work?.moving,kind=person.work?.leisure?.kind;
+   const pose=person.work?.mode==="socializing"?kind:null;
+   person.human.animate(t+person.phase,moving,moving&&kind==="play","land",false,pose);
   });
   for(const camp of this.tribeCamps.values())
    camp.humans.forEach((human,i)=>human.animate(t+i*1.25,false));

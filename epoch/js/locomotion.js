@@ -1,3 +1,4 @@
+import {youthPose} from "./childhood.js?v=20261222youth";
 /**
  * Authentic Quaternius CC0 locomotion playback for glTF-skinned humanoids.
  *
@@ -139,7 +140,7 @@ export function createLocomotionPlayer(scene,model,data){
   matchedBones:count.size,
   get mode(){return state},
   get phase(){return phase},
-  update(elapsedSeconds,mode="idle",rate=1){
+  update(elapsedSeconds,mode="idle",rate=1,activity=null){
    mode=resolved[mode]?mode:"idle";
    const dt=lastTime===null?0:clamp(elapsedSeconds-lastTime,0,.12);
    lastTime=elapsedSeconds;
@@ -165,6 +166,8 @@ export function createLocomotionPlayer(scene,model,data){
     const desired=(state==="swim"||state==="float")?
      swimTrack(track,phase,state):sampleTrack(track,phase);
     if(desired.rotation){
+     const turn=state==="idle"&&activity&&youthPose(track.name,elapsedSeconds,activity);
+     if(turn)desired.rotation=desired.rotation.multiply(B.Quaternion.RotationYawPitchRoll(...turn)).normalize();
      const prev=blendFrom.get(track.name)?.rotation;
      const value=prev&&blend<1?B.Quaternion.Slerp(prev,desired.rotation,blend):desired.rotation;
      if(node.rotationQuaternion)node.rotationQuaternion.copyFrom(value);

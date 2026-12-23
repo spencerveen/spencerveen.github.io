@@ -73,7 +73,7 @@ export function generateTribeFamilies(tribe,seed,version=TRIBE_FAMILY_VERSION){
 export function tribeFamilySummary(tribe){
  const members=tribe?.members||[],children=members.filter(m=>m.familyRole==="child");
  const families=new Set(children.map(m=>m.householdId).filter(Boolean));
- return {families:families.size,children:children.length,
+ return {families:families.size,children:children.filter(p=>p.age<CHILD_ADULT_AGE).length,
   adults:members.filter(m=>m.age>=CHILD_ADULT_AGE).length};
 }
 export function tribeFamilyDescription(member,tribe){

@@ -1,7 +1,7 @@
-import {GameState} from "./state.js?v=20261222homes";
+import {GameState} from "./state.js?v=20261222youth";
 import {ITEMS} from "./inventory.js?v=20261114fish1";
-import {World} from "./world.js?v=20261115tribefamily1";
-import {UI} from "./ui.js?v=20261222homes";
+import {World} from "./world.js?v=20261222youth";
+import {UI} from "./ui.js?v=20261222youth";
 
 import {readSlot} from "./save-slots.js?v=20261113m";
 import {nearbySocialPairs} from "./relationships.js?v=20261115relations1";
@@ -33,6 +33,7 @@ export async function startEpoch({slot,newGame=false,founder=null}){
      onDiscover:tribe=>{if(state.discoverTribe(tribe))ui?.toast("Discovered "+tribe.name);},
      onInteract:tribe=>ui?.openTribe(tribe),
      getRecord:id=>state.tribeRecord(id),
+     currentYear:()=>state.data.year,
      getHome:()=>state.data.village.stockpile,
      getWaterSafeSites:()=>[...state.data.waterProtectedSites,
       ...state.data.watershedProtectedSites],
@@ -66,7 +67,10 @@ export async function startEpoch({slot,newGame=false,founder=null}){
    const person=world.people.find(p=>p.id===id);
    if(!person)return null;
    const pile=world.currentVillage?.stockpile;
+   const mentor=person.work?.leisure?.mentorId&&world.people.find(p=>p.id===person.work.leisure.mentorId);
    return {
+    mentorId:mentor&&!mentor.hiddenForSleep&&!mentor.work?.moving?mentor.id:null,
+    distance:mentor?Math.hypot(mentor.x-person.x,mentor.z-person.z):Infinity,
     mode:person.work?.mode||"idle",
     moving:person.work?.moving===true,
     // Once inside a Hut (or tucked into camp bedding), sleep counts as

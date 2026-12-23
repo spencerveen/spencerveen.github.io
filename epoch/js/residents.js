@@ -1,3 +1,4 @@
+import {normalizePractice} from "./childhood.js?v=20261222youth";
 /**
  * Persisted village resident identities, home assignments and life events.
  * Relationships in Phase 3 are factual shared histories, not invented kinship.
@@ -41,6 +42,7 @@ export function normalizeResidents(raw,max=100){
   if(!name)continue;
   used.add(id);
   const age=Number(resident.age),year=safeYear(resident.joinedYear);
+  const practice=normalizePractice(resident.practice);
   const fromTribe=id.startsWith("tribe:");
   const recruitment=fromTribe?"peaceful":"legacy";
   const memories=Array.isArray(resident.memories)?resident.memories.filter(m=>m&&typeof m==="object"&&!Array.isArray(m)).slice(-16)
@@ -61,6 +63,7 @@ export function normalizeResidents(raw,max=100){
    originTribeName:fromTribe?text(resident.originTribeName,80):"",
    recruitment,role:fromTribe&&(resident.role==="leader"||id.endsWith(":member:0"))?"formerLeader":"resident",
    joinedYear:year,homeId:rememberedHome,
+   ...(resident.practice||age<18?{practice}:{}),
    parentIds:kinParents,partnerId,householdId,
    familyRole:["parent","child"].includes(resident.familyRole)?resident.familyRole:"individual",
    headOfHousehold:resident.headOfHousehold===true,
@@ -258,7 +261,14 @@ export function ageVillageResidents(village,years,year){
  if(!village||!Array.isArray(village.residents)||!Number.isSafeInteger(years)||years<0)return [];
  const deceased=[],living=[];
  for(const person of village.residents){
+  const before=person.age;
   person.age=Math.max(1,Math.floor(person.age)+years);
+  for(const [age,note] of [[13,"Became a teen and can practice with adult workers."],
+    [18,"Reached adulthood and can take a village job."]]){
+   if(before<age&&person.age>=age){
+    person.memories=[...(person.memories||[]),{year:safeYear(year-person.age+age),text:note}].slice(-16);
+   }
+  }
   if(person.age>=NATURAL_DEATH_AGE){
    if(village.stockpile)transferCargo(person.cargo,village.stockpile);
    deceased.push({id:person.id,name:person.name,age:NATURAL_DEATH_AGE,
